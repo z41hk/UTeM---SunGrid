@@ -65,6 +65,123 @@ body.night .carousel-badge{background:#5fd29a;color:#0f1722}
 @media (max-width:799px){.bgrid,.bgrid.has-photos{grid-template-columns:1fr}.bcard{padding:22px 18px 18px}.bcard h2{font-size:20px}.bcard .pic{min-height:160px}}
 @media (prefers-reduced-motion:reduce){.bcard,.backdrop.closing .bcard,.backdrop.open .bcard{transform:none;transition:opacity .2s linear}.backdrop{transition:background .2s linear}.carousel-track{transition:opacity .2s linear}.carousel-skel{animation:none}}
 @media (prefers-reduced-motion:reduce){.bcard,.backdrop.closing .bcard,.backdrop.open .bcard{transform:none;transition:opacity .2s linear}.backdrop{transition:background .2s linear}}
+/* ===== Sidebar: Tentang + Kuiz ===== */
+.sb-launch{left:12px;width:52px;height:52px;border:0;padding:0;cursor:pointer;color:#1f6f4a;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-family:inherit}
+.sb-launch span{font-size:19px;line-height:1}
+.sb-launch small{font-size:10px;font-weight:700;letter-spacing:.02em}
+#sb-about-btn{top:calc(env(safe-area-inset-top,0px) + 76px)}
+#sb-quiz-btn{top:calc(env(safe-area-inset-top,0px) + 134px)}
+.sb-launch.on{background:#1f6f4a;color:#fff}
+.sidebar{position:fixed;top:0;left:0;bottom:0;z-index:3;width:min(400px,92vw);display:flex;flex-direction:column;box-sizing:border-box;background:#fff;color:#12261c;box-shadow:6px 0 28px rgba(0,0,0,.25);border-radius:0 20px 20px 0;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);transform:translateX(-105%);visibility:hidden;transition:transform .3s cubic-bezier(.2,.9,.3,1),visibility 0s .3s}
+.sidebar.open{transform:none;visibility:visible;transition:transform .3s cubic-bezier(.2,.9,.3,1),visibility 0s}
+.sb-head{display:flex;align-items:center;gap:8px;padding:12px 12px 0 16px;border-bottom:1px solid rgba(0,0,0,.1)}
+.sb-tabs{display:flex;gap:4px;flex:1}
+.sb-tab{border:0;background:transparent;color:inherit;font:inherit;font-size:15px;font-weight:700;padding:12px 14px;min-height:44px;cursor:pointer;opacity:.6;border-bottom:3px solid transparent;margin-bottom:-1px}
+.sb-tab[aria-selected="true"]{opacity:1;color:#1f6f4a;border-bottom-color:#1f6f4a}
+.sb-x{width:44px;height:44px;border:0;border-radius:12px;background:transparent;color:inherit;font-size:22px;cursor:pointer}
+.sb-body{flex:1;overflow:auto;padding:18px 18px 28px;-webkit-overflow-scrolling:touch}
+.sb-body h2{margin:0 0 4px;font-size:22px;line-height:1.2;color:#1f6f4a}
+.sb-body h3{margin:18px 0 6px;font-size:12px;letter-spacing:.04em;text-transform:uppercase;opacity:.7}
+.sb-body p,.sb-body li{font-size:15px;line-height:1.5;margin:0}
+.sb-body ul{margin:0;padding-left:20px;display:grid;gap:6px}
+.sb-sub{font-size:13px;opacity:.65;margin-bottom:10px}
+.sb-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+.sb-stat{background:rgba(31,111,74,.1);border-radius:14px;padding:10px 6px;text-align:center}
+.sb-stat b{display:block;font-size:22px;color:#1f6f4a}
+.sb-stat span{font-size:11px;opacity:.75}
+.sb-note{margin-top:18px;font-size:12px;opacity:.6}
+.qz-top{display:flex;justify-content:space-between;align-items:center;font-size:13px;opacity:.75;margin-bottom:8px}
+.qz-bar{height:6px;border-radius:3px;background:rgba(0,0,0,.1);overflow:hidden;margin-bottom:16px}
+.qz-bar i{display:block;height:100%;background:#1f6f4a;transition:width .3s ease}
+.qz-q{font-size:17px;font-weight:700;line-height:1.35;margin:0 0 12px}
+.qz-opts{display:grid;gap:8px}
+.qz-opt{text-align:left;font:inherit;font-size:15px;line-height:1.35;color:inherit;background:rgba(0,0,0,.04);border:2px solid transparent;border-radius:14px;padding:12px 14px;min-height:44px;cursor:pointer}
+.qz-opt:hover:not(:disabled){border-color:#1f6f4a}
+.qz-opt:disabled{cursor:default}
+.qz-opt.ok{background:rgba(31,111,74,.18);border-color:#1f6f4a}
+.qz-opt.bad{background:rgba(200,50,50,.15);border-color:#c83232}
+.qz-exp{margin-top:12px;padding:12px 14px;border-radius:14px;background:rgba(31,111,74,.1);font-size:14px;line-height:1.45}
+.qz-btn{margin-top:14px;font:inherit;font-size:15px;font-weight:700;color:#fff;background:#1f6f4a;border:0;border-radius:14px;padding:12px 20px;min-height:44px;cursor:pointer}
+.qz-score{font-size:44px;font-weight:800;color:#1f6f4a;margin:6px 0}
+body.night .sidebar{background:#0f1722;color:#e8eef6}
+body.night .sb-head{border-bottom-color:rgba(255,255,255,.12)}
+body.night .sb-tab[aria-selected="true"]{color:#5fd29a;border-bottom-color:#5fd29a}
+body.night .sb-body h2,body.night .qz-score{color:#5fd29a}
+body.night .sb-stat{background:rgba(95,210,154,.12)}
+body.night .sb-stat b{color:#5fd29a}
+body.night .qz-opt{background:rgba(255,255,255,.07)}
+body.night .qz-opt:hover:not(:disabled){border-color:#5fd29a}
+body.night .qz-opt.ok{background:rgba(95,210,154,.2);border-color:#5fd29a}
+body.night .qz-opt.bad{background:rgba(255,100,100,.18);border-color:#ff6464}
+body.night .qz-exp{background:rgba(95,210,154,.12)}
+body.night .qz-bar{background:rgba(255,255,255,.15)}
+body.night .qz-bar i,body.night .qz-btn{background:#5fd29a;color:#0f1722}
+@media (max-width:799px){.sidebar{width:100vw;border-radius:0}.sb-launch{width:48px;height:48px}#sb-about-btn{top:calc(env(safe-area-inset-top,0px) + 72px)}#sb-quiz-btn{top:calc(env(safe-area-inset-top,0px) + 126px)}}
+@media (prefers-reduced-motion:reduce){.sidebar,.sidebar.open{transition:opacity .2s linear,visibility 0s}.sidebar{opacity:0;transform:none}.sidebar.open{opacity:1}.qz-bar i{transition:none}}
+/* ===== About page ===== */
+.ab-hero{position:relative;overflow:hidden;border-radius:18px;padding:20px 18px 18px;color:#fff;background:linear-gradient(135deg,#1f6f4a 0%,#2e9d6b 60%,#d9a400 135%)}
+.ab-sun{position:absolute;right:-14px;top:-16px;font-size:96px;line-height:1;opacity:.3}
+.sb-body .ab-hero h2{color:#fff;font-size:28px;margin:0}
+.sb-body .ab-hero p{color:#fff;position:relative}
+.ab-sub{font-weight:700;margin-top:2px !important}
+.ab-tag{opacity:.9;margin-top:8px !important;font-size:14px !important}
+.sb-body h3.ab-sec{display:flex;align-items:center;gap:10px;margin:26px 0 10px;font-size:17px;font-weight:800;letter-spacing:0;text-transform:none;opacity:1;color:#1f6f4a}
+.ab-sec i{font-style:normal;font-size:12px;font-weight:800;background:#1f6f4a;color:#fff;border-radius:8px;padding:3px 8px;min-width:18px;text-align:center}
+.ab-sec.ab-fun i{background:#f2b705;color:#3a2c00}
+.sb-stats{margin-top:2px}
+.ab-obj{list-style:none;padding:0 !important;margin-top:8px !important}
+.ab-obj li{display:flex;gap:12px;align-items:flex-start}
+.ab-ic{flex:0 0 auto;width:34px;height:34px;border-radius:10px;background:rgba(31,111,74,.12);display:flex;align-items:center;justify-content:center;font-size:17px}
+.ab-obj li>span:last-child{padding-top:5px}
+.ab-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.ab-chip{font-size:13px;font-weight:700;padding:6px 11px;border-radius:999px;background:rgba(0,0,0,.06)}
+.ab-chip.pic{background:#1f6f4a;color:#fff}
+.sb-body .ab-legend{font-size:12px;opacity:.6;margin-top:6px}
+.ff-card{margin-top:12px;padding:16px;border-radius:18px;background:rgba(31,111,74,.08);border:1px solid rgba(31,111,74,.18)}
+.ff-head{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.ff-ic{flex:0 0 auto;width:44px;height:44px;border-radius:14px;background:#1f6f4a;display:flex;align-items:center;justify-content:center;font-size:23px}
+.ff-n{font-size:11px;letter-spacing:.05em;text-transform:uppercase;opacity:.6;font-weight:700}
+.ff-head h4{margin:0;font-size:16px;line-height:1.25}
+.ff-big{font-size:32px;font-weight:800;line-height:1.1;color:#1f6f4a;margin:2px 0 10px}
+.ff-big small{font-size:15px;font-weight:700;opacity:.8}
+.ff-src{margin-top:10px;font-size:11px;opacity:.6}
+.sb-body .ff-cap{font-size:12px;opacity:.65;margin:6px 0 10px}
+.ab-bars{display:grid;gap:7px}
+.ab-bar{display:grid;grid-template-columns:38px 1fr;align-items:center;gap:8px;font-size:12px;font-weight:700}
+.ab-bar>div{height:28px;border-radius:9px;background:rgba(0,0,0,.08);overflow:hidden}
+.ab-bar i{display:flex;align-items:center;justify-content:flex-end;box-sizing:border-box;padding-right:9px;height:100%;width:0;border-radius:9px;background:linear-gradient(90deg,#2e9d6b,#1f6f4a);color:#fff;font-style:normal;font-size:12px;white-space:nowrap;transition:width .9s cubic-bezier(.2,.8,.2,1)}
+.go .ab-bar i{width:var(--w)}
+.ab-bar:nth-child(2) i{transition-delay:.12s}.ab-bar:nth-child(3) i{transition-delay:.24s}
+.ff-bolts{display:flex;gap:4px;font-size:22px;margin-bottom:10px}
+.ff-bolts span{opacity:.25;transform:scale(.7)}
+.go .ff-bolts span{animation:ffpop .45s both}
+.ff-bolts span:nth-child(2){animation-delay:.12s !important}.ff-bolts span:nth-child(3){animation-delay:.24s !important}.ff-bolts span:nth-child(4){animation-delay:.36s !important}.ff-bolts span:nth-child(5){animation-delay:.48s !important}
+.ff-stars{display:flex;gap:6px;font-size:38px;line-height:1;color:#f2b705;margin-bottom:6px;text-shadow:0 2px 6px rgba(242,183,5,.4)}
+.ff-stars span{opacity:.25;transform:scale(.6)}
+.go .ff-stars span{animation:ffpop .5s both}
+@keyframes ffpop{0%{opacity:.25;transform:scale(.6)}70%{opacity:1;transform:scale(1.25)}100%{opacity:1;transform:scale(1)}}
+.ff-gold{background:linear-gradient(135deg,#fff4c9,#ffdc73);border-color:#e0b23c;color:#3a2c00}
+.ff-gold .ff-ic{background:#b8860b}
+.ff-win{display:inline-block;background:#b8860b;color:#fff;font-weight:800;font-size:13px;letter-spacing:.08em;padding:5px 12px;border-radius:8px;margin-bottom:10px}
+.go .ff-win{animation:ffpop .5s .1s both}
+.ff-years{display:flex;gap:8px;margin-bottom:10px}
+.ff-years span{font-size:20px;font-weight:800;padding:4px 14px;border-radius:999px;background:rgba(255,255,255,.65);border:2px solid #b8860b}
+body.night .sb-body h3.ab-sec{color:#5fd29a}
+body.night .ab-sec i{background:#5fd29a;color:#0f1722}
+body.night .ab-sec.ab-fun i{background:#f2b705;color:#3a2c00}
+body.night .ab-hero{background:linear-gradient(135deg,#14503a 0%,#1f7a55 60%,#8a6a00 135%)}
+body.night .ab-ic{background:rgba(95,210,154,.15)}
+body.night .ab-chip{background:rgba(255,255,255,.1)}
+body.night .ab-chip.pic{background:#5fd29a;color:#0f1722}
+body.night .ff-card{background:rgba(95,210,154,.08);border-color:rgba(95,210,154,.22)}
+body.night .ff-ic{background:#1f7a55}
+body.night .ff-big{color:#5fd29a}
+body.night .ab-bar>div{background:rgba(255,255,255,.12)}
+body.night .ab-bar i{background:linear-gradient(90deg,#3fbf87,#5fd29a);color:#0f1722}
+body.night .ff-gold{background:linear-gradient(135deg,#4a3a10,#7a5f12);border-color:#b8860b;color:#fff3c4}
+body.night .ff-gold .ff-ic{background:#b8860b}
+body.night .ff-years span{background:rgba(0,0,0,.25);border-color:#e0b23c}
+@media (prefers-reduced-motion:reduce){.ab-bar i{transition:none}.go .ff-bolts span,.go .ff-stars span,.go .ff-win{animation:none;opacity:1;transform:none}.ff-bolts span,.ff-stars span{opacity:1;transform:none}}
 </style>
 </head>
 <body>
@@ -72,6 +189,109 @@ body.night .carousel-badge{background:#5fd29a;color:#0f1722}
 <div class="chip" id="title"><b>UTeM SunGrid</b><span>Peta Kampus UTeM</span></div>
 <button class="chip" id="tilt">2D</button>
 <button class="chip" id="theme" aria-label="Siang atau malam">☀</button>
+<button class="chip sb-launch" id="sb-about-btn" type="button" aria-label="Buka Tentang"><span>ℹ️</span><small>Tentang</small></button>
+<button class="chip sb-launch" id="sb-quiz-btn" type="button" aria-label="Buka Kuiz"><span>❓</span><small>Kuiz</small></button>
+<aside id="sidebar" class="sidebar" aria-label="Tentang dan Kuiz" aria-hidden="true">
+  <div class="sb-head">
+    <div class="sb-tabs" role="tablist">
+      <button class="sb-tab" id="tab-about" role="tab" aria-controls="pane-about" aria-selected="true" type="button">Tentang</button>
+      <button class="sb-tab" id="tab-quiz" role="tab" aria-controls="pane-quiz" aria-selected="false" type="button">Kuiz</button>
+    </div>
+    <button class="sb-x" id="sb-close" type="button" aria-label="Tutup panel">×</button>
+  </div>
+  <div class="sb-body">
+    <section id="pane-about" role="tabpanel" aria-labelledby="tab-about">
+      <div class="ab-hero">
+        <div class="ab-sun" aria-hidden="true">☀️</div>
+        <h2>UTeM SunGrid</h2>
+        <p class="ab-sub">Peta Interaktif Panel Solar UTeM</p>
+        <p class="ab-tag">Meneroka lokasi tenaga solar untuk kampus yang lebih lestari.</p>
+      </div>
+
+      <h3 class="ab-sec"><i>01</i>Tentang Projek</h3>
+      <p>UTeM SunGrid merupakan sebuah platform pemetaan interaktif yang dibangunkan untuk memaparkan lokasi panel solar di sekitar kampus Universiti Teknikal Malaysia Melaka (UTeM). Platform ini membolehkan pengguna meneroka lokasi bangunan yang mempunyai pemasangan panel solar serta melihat maklumat dan gambar berkaitan.</p>
+
+      <h3 class="ab-sec"><i>02</i>Statistik Projek</h3>
+      <div class="sb-stats">
+        <div class="sb-stat"><b class="ab-num" id="st-fac" data-to="5">5</b><span>Fakulti</span></div>
+        <div class="sb-stat"><b class="ab-num" id="st-pic" data-to="2">2</b><span>Ada gambar</span></div>
+        <div class="sb-stat"><b class="ab-num" id="st-img" data-to="7">7</b><span>Jumlah gambar</span></div>
+      </div>
+
+      <h3 class="ab-sec"><i>03</i>Objektif Projek</h3>
+      <p>Projek ini bertujuan untuk:</p>
+      <ul class="ab-obj">
+        <li><span class="ab-ic">📍</span><span>Menyediakan peta interaktif bagi menunjukkan lokasi panel solar di kampus UTeM.</span></li>
+        <li><span class="ab-ic">🏢</span><span>Memudahkan pengguna mengenal pasti bangunan yang mempunyai pemasangan panel solar.</span></li>
+        <li><span class="ab-ic">🖼️</span><span>Menyediakan maklumat visual melalui galeri gambar panel solar.</span></li>
+        <li><span class="ab-ic">🌱</span><span>Meningkatkan kesedaran tentang penggunaan tenaga boleh diperbaharui dan kelestarian alam sekitar.</span></li>
+      </ul>
+
+      <h3 class="ab-sec"><i>04</i>Skop Projek</h3>
+      <p>Pemetaan ini memberi tumpuan kepada lokasi pemasangan panel solar di kawasan kampus UTeM, merangkumi lima fakulti yang telah dikenal pasti. Setiap lokasi yang dipaparkan menyediakan maklumat bangunan dan galeri gambar berdasarkan data yang dikumpulkan di lapangan.</p>
+      <div class="ab-chips" id="ab-chips"></div>
+      <p class="ab-legend">📷 = sudah ada galeri gambar</p>
+
+      <h3 class="ab-sec"><i>05</i>Cara Penggunaan</h3>
+      <ul class="ab-how">
+        <li>Ketik label fakulti atau bangunannya untuk membuka kad maklumat.</li>
+        <li>Leret atau tekan anak panah untuk menyelak gambar; ketik gambar untuk membesarkannya.</li>
+        <li>Butang <b>2D / 3D</b> menukar sudut pandangan, dan butang matahari/bulan menukar mod siang atau malam.</li>
+      </ul>
+
+      <h3 class="ab-sec"><i>06</i>Sumber Data</h3>
+      <p>OpenStreetMap, OpenFreeMap dan gambar lapangan UTeM.</p>
+
+      <h3 class="ab-sec ab-fun"><i>⚡</i>Fakta Menarik tentang UTeM</h3>
+
+      <article class="ff-card ff-gold">
+        <div class="ff-head"><span class="ff-ic">🏆</span><div><div class="ff-n">Fakta 1</div><h4>Anugerah Tenaga Kebangsaan 2024</h4></div></div>
+        <div class="ff-win">PEMENANG!</div>
+        <div class="ff-years"><span>2021</span><span>2024</span></div>
+        <p>UTeM memenangi Anugerah Tenaga Kebangsaan (NEA) 2024 dalam kategori Pengurusan Tenaga Bangunan Besar. UTeM turut memenanginya pada tahun 2021.</p>
+        <div class="ff-src">Sumber: Berita rasmi UTeM · news.utem.edu.my</div>
+      </article>
+
+      <article class="ff-card">
+        <div class="ff-head"><span class="ff-ic">📉</span><div><div class="ff-n">Fakta 2</div><h4>Pengurangan Penggunaan Tenaga</h4></div></div>
+        <div class="ff-big">17.8% → 19.3%</div>
+        <div class="ab-bars">
+          <div class="ab-bar"><span>2021</span><div><i style="--w:71%">17.8%</i></div></div>
+          <div class="ab-bar"><span>2022</span><div><i style="--w:74%">18.5%</i></div></div>
+          <div class="ab-bar"><span>2023</span><div><i style="--w:77%">19.3%</i></div></div>
+        </div>
+        <p class="ff-cap">Berbanding garis asas 2018.</p>
+        <p>UTeM mengurangkan penggunaan tenaga sebanyak 17.8% pada 2021, 18.5% pada 2022 dan 19.3% pada 2023 berbanding garis asas 2018.</p>
+        <div class="ff-src">Sumber: Laporan SDG 7 UTeM · sustainability.utem.edu.my</div>
+      </article>
+
+      <article class="ff-card">
+        <div class="ff-head"><span class="ff-ic">💡</span><div><div class="ff-n">Fakta 3</div><h4>Berjuta kWh Dijimatkan</h4></div></div>
+        <div class="ff-big"><span class="ab-num" data-to="8.4" data-dec="1">8.4</span> <small>juta kWh</small></div>
+        <div class="ff-bolts" aria-hidden="true"><span>⚡</span><span>⚡</span><span>⚡</span><span>⚡</span><span>⚡</span></div>
+        <p>UTeM mencapai penjimatan tenaga terkumpul melebihi 8.4 juta kWh antara 2021 dan 2023.</p>
+        <div class="ff-src">Sumber: UTeM Sustainability · Initiative 4</div>
+      </article>
+
+      <article class="ff-card">
+        <div class="ff-head"><span class="ff-ic">🌿</span><div><div class="ff-n">Fakta 4</div><h4>Pengurangan Pelepasan Karbon</h4></div></div>
+        <div class="ff-big"><span class="ab-num" data-to="6758" data-comma data-suf="+">6,758+</span> <small>tan CO₂</small></div>
+        <p>Inisiatif penjimatan tenaga UTeM mengelakkan pelepasan lebih 6,758.2 tan CO₂ antara 2021 dan 2023.</p>
+        <div class="ff-src">Sumber: UTeM Sustainability · Initiative 4</div>
+      </article>
+
+      <article class="ff-card">
+        <div class="ff-head"><span class="ff-ic">🏅</span><div><div class="ff-n">Fakta 5</div><h4>Pengiktirafan Tenaga ASEAN</h4></div></div>
+        <div class="ff-stars" aria-label="3 bintang"><span style="animation-delay:.1s">★</span><span style="animation-delay:.25s">★</span><span style="animation-delay:.4s">★</span></div>
+        <div class="ff-big">3-Star EMGS</div>
+        <p>UTeM telah memperoleh pensijilan Energy Management Gold Standard (EMGS) 3 Bintang, mengiktiraf usaha pengurusan tenaganya.</p>
+      </article>
+    </section>
+    <section id="pane-quiz" role="tabpanel" aria-labelledby="tab-quiz" hidden>
+      <div id="quiz"></div>
+    </section>
+  </div>
+</aside>
 <div id="backdrop" class="backdrop">
   <div id="bcard" class="bcard" role="dialog" aria-modal="true" aria-labelledby="bcard-title" aria-hidden="true">
     <button class="bcard-x" type="button" aria-label="Tutup">×</button>
@@ -783,6 +1003,180 @@ if (/\bdebug\b/.test(location.search)) {
   });
   showCentre();
 }
+/* ===== Sidebar: Tentang + Kuiz ===== */
+(function () {
+  /* Edit soalan kuiz di sini. answer = indeks pilihan yang betul (bermula dari 0). */
+  var QUESTIONS = [
+    { q: "Apakah yang dilakukan oleh panel solar fotovolta (PV)?", opts: ["Menukar cahaya matahari kepada elektrik", "Memanaskan air secara terus", "Menyimpan haba untuk waktu malam", "Menyejukkan bangunan"], answer: 0, exp: "Sel fotovolta menukar cahaya matahari terus kepada elektrik arus terus (DC)." },
+    { q: "Peranti manakah menukar elektrik DC daripada panel kepada AC untuk kegunaan bangunan?", opts: ["Penukar (inverter)", "Perintang", "Fius", "Kapasitor"], answer: 0, exp: "Inverter menukar arus terus (DC) daripada panel kepada arus ulang-alik (AC)." },
+    { q: "Unit manakah lazim digunakan untuk kapasiti kuasa puncak sistem solar?", opts: ["kWp (kilowatt puncak)", "Kelvin", "Pascal", "Ohm"], answer: 0, exp: "kWp ialah kuasa maksimum sistem dalam keadaan ujian piawai." },
+    { q: "Manakah yang paling mengurangkan output panel solar?", opts: ["Bayang dan kotoran pada permukaan panel", "Siang yang cerah", "Angin yang perlahan", "Suhu malam yang sejuk"], answer: 0, exp: "Bayang walaupun separa dan habuk boleh menurunkan output dengan ketara, jadi panel perlu dibersihkan dan diletakkan jauh daripada bayang." },
+    { q: "Malaysia terletak berhampiran khatulistiwa. Kecondongan panel yang sesuai ialah…", opts: ["Rendah, hampir mendatar", "Hampir menegak (90°)", "Menghadap ke bawah", "Tidak penting langsung, panel boleh diletakkan mana-mana"], answer: 0, exp: "Matahari berada hampir di atas kepala sepanjang tahun, jadi kecondongan kecil biasanya memberi hasil terbaik. Kecondongan juga membantu hujan membersihkan panel." },
+    { q: "Apakah kepanjangan FTMK, salah satu fakulti pada peta ini?", opts: ["Fakulti Teknologi Maklumat dan Komunikasi", "Fakulti Teknologi Mekanikal dan Kejuruteraan", "Fakulti Teknik Maklumat dan Kimia", "Fakulti Teknologi Media dan Komunikasi"], answer: 0, exp: "FTMK ialah Fakulti Teknologi Maklumat dan Komunikasi." },
+    { q: "Fakulti manakah yang dikenali dengan kod FKEKK?", opts: ["Fakulti Kejuruteraan Elektronik dan Kejuruteraan Komputer", "Fakulti Kejuruteraan Kimia dan Kejuruteraan Kos", "Fakulti Kejuruteraan Elektrik dan Kuasa", "Fakulti Kejuruteraan Kenderaan dan Kejuruteraan Kapal"], answer: 0, exp: "FKEKK ialah Fakulti Kejuruteraan Elektronik dan Kejuruteraan Komputer." },
+    { q: "Pada tahun berapakah UTeM memenangi Anugerah Hijau Melaka?", opts: ["2024", "2022", "2023", "2025"], answer: 0, exp: "UTeM memenangi Anugerah Hijau Melaka pada tahun 2024." },
+    { q: "Berapakah pengurangan tenaga yang dicapai?", opts: ["17.8% hingga 19.3%", "5.2% hingga 8.1%", "30.5% hingga 35.0%", "50.0% hingga 60.0%"], answer: 0, exp: "Pengurangan penggunaan tenaga yang dicapai ialah antara 17.8% hingga 19.3%." }
+  ];
+
+  var sidebar = document.getElementById("sidebar");
+  var aboutBtn = document.getElementById("sb-about-btn");
+  var quizBtn = document.getElementById("sb-quiz-btn");
+  var closeX = document.getElementById("sb-close");
+  var tabs = { about: document.getElementById("tab-about"), quiz: document.getElementById("tab-quiz") };
+  var panes = { about: document.getElementById("pane-about"), quiz: document.getElementById("pane-quiz") };
+  var launchers = { about: aboutBtn, quiz: quizBtn };
+  var sbOpen = false, current = "about", sbLastFocus = null;
+
+  /* Statistik tab Tentang dikira daripada data BUILDINGS */
+  try {
+    var fac = BUILDINGS.filter(function (b) { return b.isFaculty; });
+    var withPics = fac.filter(function (b) { return b.images && b.images.length; });
+    var total = withPics.reduce(function (n, b) { return n + b.images.filter(function (i) { return !i.ref; }).length; }, 0);
+    [["st-fac", fac.length], ["st-pic", withPics.length], ["st-img", total]].forEach(function (p) {
+      var el = document.getElementById(p[0]);
+      el.textContent = p[1];
+      el.setAttribute("data-to", p[1]);
+    });
+    document.getElementById("ab-chips").innerHTML = fac.map(function (b) {
+      var has = b.images && b.images.length;
+      return "<span class=\"ab-chip" + (has ? " pic" : "") + "\">" + (has ? "📷 " : "") + esc(b.short) + "</span>";
+    }).join("");
+  } catch (e) {}
+
+  /* Animasi halaman Tentang: bar tumbuh, nombor mengira naik, bintang muncul */
+  var aboutEl = document.getElementById("pane-about");
+  function countUp(el) {
+    var to = parseFloat(el.getAttribute("data-to"));
+    if (isNaN(to)) return;
+    var dec = Number(el.getAttribute("data-dec") || 0), suf = el.getAttribute("data-suf") || "", comma = el.hasAttribute("data-comma");
+    function fmt(v) {
+      var t = v.toFixed(dec);
+      if (comma) { var parts = t.split("."); parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ","); t = parts.join("."); }
+      return t + suf;
+    }
+    if (reduceMotion) { el.textContent = fmt(to); return; }
+    var t0 = null, dur = 1100;
+    function step(ts) {
+      if (t0 === null) t0 = ts;
+      var k = Math.min((ts - t0) / dur, 1), e = 1 - Math.pow(1 - k, 3);
+      el.textContent = fmt(to * e);
+      if (k < 1) requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  }
+  function animateAbout() {
+    aboutEl.classList.remove("go");
+    void aboutEl.offsetWidth;
+    aboutEl.classList.add("go");
+    var nums = aboutEl.querySelectorAll(".ab-num");
+    for (var n = 0; n < nums.length; n++) countUp(nums[n]);
+  }
+
+  function showTab(name) {
+    current = name;
+    ["about", "quiz"].forEach(function (k) {
+      var on = k === name;
+      tabs[k].setAttribute("aria-selected", on ? "true" : "false");
+      tabs[k].tabIndex = on ? 0 : -1;
+      panes[k].hidden = !on;
+      launchers[k].classList.toggle("on", on && sbOpen);
+    });
+    sidebar.querySelector(".sb-body").scrollTop = 0;
+    if (name === "about" && sbOpen) animateAbout();
+  }
+  function openSidebar(name) {
+    if (typeof popupOpen !== "undefined" && popupOpen && typeof closePopup === "function") closePopup();
+    if (!sbOpen) sbLastFocus = document.activeElement;
+    sbOpen = true;
+    sidebar.classList.add("open");
+    sidebar.setAttribute("aria-hidden", "false");
+    showTab(name);
+    setTimeout(function () { tabs[name].focus(); }, 50);
+  }
+  function closeSidebar() {
+    if (!sbOpen) return;
+    sbOpen = false;
+    sidebar.classList.remove("open");
+    sidebar.setAttribute("aria-hidden", "true");
+    launchers.about.classList.remove("on");
+    launchers.quiz.classList.remove("on");
+    if (sbLastFocus && sbLastFocus.focus) sbLastFocus.focus();
+  }
+  function toggleFrom(name) {
+    if (sbOpen && current === name) closeSidebar(); else openSidebar(name);
+  }
+  aboutBtn.onclick = function () { toggleFrom("about"); };
+  quizBtn.onclick = function () { toggleFrom("quiz"); };
+  closeX.onclick = closeSidebar;
+  tabs.about.onclick = function () { showTab("about"); };
+  tabs.quiz.onclick = function () { showTab("quiz"); };
+  [tabs.about, tabs.quiz].forEach(function (t) {
+    t.addEventListener("keydown", function (e) {
+      if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+        e.preventDefault();
+        var n = current === "about" ? "quiz" : "about";
+        showTab(n); tabs[n].focus();
+      }
+    });
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "Escape" || !sbOpen) return;
+    if (typeof popupOpen !== "undefined" && popupOpen) return;
+    if (lightboxEl && lightboxEl.classList.contains("show")) return;
+    closeSidebar();
+  });
+
+  /* ----- Kuiz ----- */
+  var quizEl = document.getElementById("quiz");
+  function shuffle(a) {
+    a = a.slice();
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+  function range(n) { var r = []; for (var i = 0; i < n; i++) r.push(i); return r; }
+  function newRun() { return { i: 0, score: 0, answered: false, order: shuffle(range(QUESTIONS.length)) }; }
+  var st = newRun();
+
+  function esc(s) { var d = document.createElement("div"); d.textContent = s; return d.innerHTML; }
+
+  function renderQuestion() {
+    var q = QUESTIONS[st.order[st.i]];
+    var h = "<div class=\"qz-top\"><span>Soalan " + (st.i + 1) + " / " + QUESTIONS.length + "</span><span>Skor: " + st.score + "</span></div>";
+    h += "<div class=\"qz-bar\"><i style=\"width:" + (st.i / QUESTIONS.length * 100) + "%\"></i></div>";
+    h += "<p class=\"qz-q\">" + esc(q.q) + "</p><div class=\"qz-opts\">";
+    shuffle(range(q.opts.length)).forEach(function (k) { h += "<button type=\"button\" class=\"qz-opt\" data-k=\"" + k + "\">" + esc(q.opts[k]) + "</button>"; });
+    h += "</div><div id=\"qz-fb\" aria-live=\"polite\"></div>";
+    quizEl.innerHTML = h;
+    st.answered = false;
+  }
+  function renderResult() {
+    var pct = Math.round(st.score / QUESTIONS.length * 100);
+    var msg = pct === 100 ? "Cemerlang! Anda tahu banyak tentang solar." : pct >= 60 ? "Bagus! Cuba lagi untuk skor penuh." : "Jangan risau, cuba lagi dan terokai peta untuk belajar lebih lanjut.";
+    quizEl.innerHTML = "<h2>Kuiz selesai</h2><div class=\"qz-score\">" + st.score + " / " + QUESTIONS.length + "</div><p>" + msg + "</p><button type=\"button\" class=\"qz-btn\" id=\"qz-again\">Main semula</button>";
+    document.getElementById("qz-again").onclick = function () { st = newRun(); renderQuestion(); };
+  }
+  quizEl.addEventListener("click", function (e) {
+    var opt = e.target.closest(".qz-opt");
+    if (!opt || st.answered) return;
+    st.answered = true;
+    var q = QUESTIONS[st.order[st.i]], k = Number(opt.getAttribute("data-k"));
+    var all = quizEl.querySelectorAll(".qz-opt");
+    for (var n = 0; n < all.length; n++) {
+      all[n].disabled = true;
+      if (Number(all[n].getAttribute("data-k")) === q.answer) all[n].classList.add("ok");
+    }
+    if (k === q.answer) st.score++; else opt.classList.add("bad");
+    var last = st.i === QUESTIONS.length - 1;
+    var fb = document.getElementById("qz-fb");
+    fb.innerHTML = "<div class=\"qz-exp\"><b>" + (k === q.answer ? "Betul! " : "Belum tepat. ") + "</b>" + esc(q.exp) + "</div><button type=\"button\" class=\"qz-btn\" id=\"qz-next\">" + (last ? "Lihat keputusan" : "Soalan seterusnya") + "</button>";
+    var nx = document.getElementById("qz-next");
+    nx.onclick = function () { st.i++; if (st.i >= QUESTIONS.length) renderResult(); else renderQuestion(); };
+    nx.focus();
+  });
+  renderQuestion();
+})();
 </script>
 </body>
 </html>
