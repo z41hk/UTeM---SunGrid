@@ -365,39 +365,94 @@ var outlineData = {
 };
 
 var BUILDINGS = [
-  { id:"ftkm", name:"Fakulti Teknologi Kejuruteraan Mekanikal (FTKM)", short:"FTKM", lon:102.322973, lat:2.307932, rank:100, isFaculty:true },
-  { id:"ftkip", name:"Fakulti Teknologi Kejuruteraan Industri dan Pembuatan (FTKIP)", short:"FTKIP", lon:102.320909, lat:2.307526, rank:100, isFaculty:true },
-  { id:"ftmk", name:"Fakulti Teknologi Maklumat dan Komunikasi (FTMK) UTeM", short:"FTMK", lon:102.318871, lat:2.308050, rank:100, isFaculty:true },
-  { id:"fkekk", name:"Fakulti Kejuruteraan Elektronik dan Kejuruteraan Komputer (FKEKK) UTeM", short:"FKEKK", lon:102.318239, lat:2.313815, rank:100, isFaculty:true,
+  { id:"ftkm", name:"Fakulti Teknologi Kejuruteraan Mekanikal (FTKM)", short:"FTKM", lon:102.322973, lat:2.307932, rank:100, isFaculty:true,
     images:[
-      { src:"images/fkekk/1.jpg", caption:"Panel solar FKEKK – gambar 1", ref:false },
-      { src:"images/fkekk/2.jpg", caption:"Panel solar FKEKK – gambar 2", ref:false },
-      { src:"images/fkekk/2-rujukan.jpg", caption:"Rujukan", ref:true },
-      { src:"images/fkekk/3.jpg", caption:"Panel solar FKEKK – gambar 3", ref:false }
+      { src:"images/ftkm/1.jpg", caption:"Panel solar FTKM – gambar 1", ref:false },
+      { src:"images/ftkm/2.jpg", caption:"Panel solar FTKM – gambar 2", ref:false },
+      { src:"images/ftkm/3.jpg", caption:"Panel solar FTKM – gambar 3", ref:false },
+      { src:"images/ftkm/4.jpg", caption:"Panel solar FTKM – gambar 4", ref:false },
+      { src:"images/ftkm/5.jpg", caption:"Panel solar FTKM – gambar 5", ref:false },
+      { src:"images/ftkm/6.jpg", caption:"Panel solar FTKM – gambar 6", ref:false }
     ] },
+
+  { id:"ftkip", name:"Fakulti Teknologi Kejuruteraan Industri dan Pembuatan (FTKIP)", short:"FTKIP", lon:102.320909, lat:2.307526, rank:100, isFaculty:true },
+
+  { id:"ftmk", name:"Fakulti Teknologi Maklumat dan Komunikasi (FTMK) UTeM", short:"FTMK", lon:102.318871, lat:2.308050, rank:100, isFaculty:true,
+    images:[
+      { src:"images/ftmk/1.jpg", caption:"Panel solar FTMK – gambar 1", ref:false },
+      { src:"images/ftmk/2.jpg", caption:"Panel solar FTMK – gambar 2", ref:false },
+      { src:"images/ftmk/3.jpg", caption:"Panel solar FTMK – gambar 3", ref:false },
+      { src:"images/ftmk/4.jpg", caption:"Panel solar FTMK – gambar 4", ref:false },
+      { src:"images/ftmk/5.jpg", caption:"Panel solar FTMK – gambar 5", ref:false },
+      { src:"images/ftmk/6.jpg", caption:"Panel solar FTMK – gambar 6", ref:false },
+      { src:"images/ftmk/meme.jpg", caption:"easter egg", ref:false }
+   ] },
+
+  { id:"ftkek", name:"Fakulti Teknologi dan Kejuruteraan Elektronik dan Komputer (FTKEK) UTeM", short:"FTKEK", lon:102.318239, lat:2.313815, rank:100, isFaculty:true,
+    images:[
+      { src:"images/ftkek/1.jpg", caption:"Panel solar FTKEK – gambar 1", ref:false },
+      { src:"images/ftkek/2.jpg", caption:"Panel solar FTKEK – gambar 2", ref:false },
+      { src:"images/ftkek/2-rujukan.jpg", caption:"Rujukan", ref:true },
+      { src:"images/ftkek/3.jpg", caption:"Panel solar FTKEK – gambar 3", ref:false }
+    ] },
+
   { id:"ftke", name:"Fakulti Teknologi Kejuruteraan Elektrik (FTKE)", short:"FTKE", lon:102.319800, lat:2.314379, rank:100, isFaculty:true,
     images:[
       { src:"images/ftke/1.jpg", caption:"Panel solar FTKE – gambar 1", ref:false },
       { src:"images/ftke/2.jpg", caption:"Panel solar FTKE – gambar 2", ref:false },
       { src:"images/ftke/3.jpg", caption:"Panel solar FTKE – gambar 3", ref:false },
       { src:"images/ftke/4.jpg", caption:"Panel solar FTKE – gambar 4", ref:false }
-    ] }
+    ] },
+
+  { id:"sukan", name:"Pusat Sukan", short:"Pusat Sukan", lon:102.320740, lat:2.316778, rank:90, isFaculty:true,
+  images:[
+      { src:"images/sukan/1.jpg", caption:"Panel solar Pusat Sukan – gambar 1", ref:false },
+      { src:"images/sukan/2.jpg", caption:"Panel solar Pusat Sukan – gambar 2", ref:false },
+      { src:"images/sukan/3.jpg", caption:"Panel solar Pusat Sukan – gambar 3", ref:false }
+    ] },
+
+  { id:"ppp", name:"Pusat Persatuan Pelajar", short:"PPP", lon:102.318756, lat:2.310133, rank:90,
+    images:[
+      { src:"images/ppp/1.jpg", caption:"Panel solar Pusat Persatuan Pelajar – gambar 1", ref:false },
+      { src:"images/ppp/1 refrence.png", caption:"Rujukan", ref:true },
+    ] },
+
+  { id:"pembangunan", name:"Pusat Pembangunan UTeM", short:"Pembangunan", lon:102.324470, lat:2.315888, rank:90,
+    images:[
+      { src:"images/pembangunan/1.jpg", caption:"Panel solar Pusat Pembangunan UTeM – gambar 1", ref:false },
+      { src:"images/pembangunan/2.jpg", caption:"Panel solar Pusat Pembangunan UTeM – gambar 2", ref:false },
+      { src:"images/pembangunan/3.jpg", caption:"Panel solar Pusat Pembangunan UTeM – gambar 3", ref:false },
+      { src:"images/pembangunan/4.jpg", caption:"Panel solar Pusat Pembangunan UTeM – gambar 4", ref:false }
+    ] },
+
+  { id:"perkhidmatan", name:"Pusat Perkhidmatan", short:"Perkhidmatan", lon:102.319281, lat:2.310811, rank:90,
+    images:[
+      { src:"images/perkhidmatan/1.jpg", caption:"Panel solar Pusat Perkhidmatan – gambar 1", ref:false },
+      { src:"images/perkhidmatan/1 refrence.png", caption:"Rujukan", ref:true },
+    ] },
+
+  { id:"teaching-factory", name:"Teaching Factory UTeM", short:"Teaching Factory", lon:102.319533, lat:2.306050, rank:90,
+    images:[
+      { src:"images/teaching-factory/1.jpg", caption:"Panel solar Teaching Factory UTeM – gambar 1", ref:false },
+      { src:"images/teaching-factory/1 refrence.jpg", caption:"Rujukan", ref:true },
+    ] },
+  
+  { id:"dewan-kuliah", name:"Dewan Kuliah", short:"Dewan Kuliah", lon:102.322687, lat:2.312233, rank:90,
+    images:[
+      { src:"images/dewan-kuliah/1.jpg", caption:"Panel solar Dewan Kuliah – gambar 1", ref:false },
+      { src:"images/dewan-kuliah/2.jpg", caption:"Panel solar Dewan Kuliah – gambar 1", ref:false },
+  ] }
 ];
 var OTHER_BUILDINGS = [
   { id:"perpustakaan", name:"Perpustakaan Laman Hikmah", short:"Perpustakaan", lon:102.320552, lat:2.309103, rank:100 },
   { id:"canselor", name:"Dewan Canselor", short:"Canselor", lon:102.322283, lat:2.311318, rank:100 },
-  { id:"kdk", name:"Kompleks Dewan Kuliah", short:"KDK", lon:102.322510, lat:2.312303, rank:100 },
   { id:"masjid", name:"Masjid Sayyidina Abu Bakar", short:"Masjid", lon:102.318586, lat:2.311968, rank:100 },
   { id:"sps", name:"Sekolah Pengajian Siswazah", short:"SPS", lon:102.318589, lat:2.305707, rank:100 },
   { id:"crim", name:"Pusat Pengurusan Penyelidikan dan Inovasi (CRIM)", short:"CRIM", lon:102.319085, lat:2.306606, rank:100 },
   { id:"hepa", name:"Bangunan HEPA", short:"HEPA", lon:102.320922, lat:2.313161, rank:90 },
   { id:"stadium", name:"Stadium UTeM", short:"Stadium", lon:102.321244, lat:2.317880, rank:90 },
   { id:"spab", name:"Sekolah Pengajian Antarabangsa dan Bahasa Global", short:"SPAB", lon:102.319503, lat:2.309286, rank:80 },
-  { id:"kilang", name:"Kilang Pengajaran Pusat Pembuatan Termaju", short:"Kilang", lon:102.319454, lat:2.306062, rank:80 },
-  { id:"pppk", name:"Pusat Perkhidmatan Pengetahuan dan Komunikasi", short:"PPPK", lon:102.319300, lat:2.310826, rank:80 },
   { id:"canselori", name:"Canselori", short:"Canselori", lon:102.321265, lat:2.313763, rank:80 },
-  { id:"pembangunan", name:"Pejabat Pembangunan", short:"Pembangunan", lon:102.324562, lat:2.315910, rank:70 },
-  { id:"ppp", name:"Pusat Persatuan Pelajar", short:"PPP", lon:102.318640, lat:2.310090, rank:70 },
   { id:"uace", name:"Pusat Alumni, Kerjaya & Kebolehpasaran (U-ACE)", short:"U-ACE", lon:102.323448, lat:2.314085, rank:70 },
   { id:"bendahari", name:"Pejabat Bendahari", short:"Bendahari", lon:102.321164, lat:2.313427, rank:70 },
   { id:"kesihatan", name:"Pusat Kesihatan", short:"Kesihatan", lon:102.317562, lat:2.309984, rank:70 },
@@ -1013,7 +1068,7 @@ if (/\bdebug\b/.test(location.search)) {
     { q: "Manakah yang paling mengurangkan output panel solar?", opts: ["Bayang dan kotoran pada permukaan panel", "Siang yang cerah", "Angin yang perlahan", "Suhu malam yang sejuk"], answer: 0, exp: "Bayang walaupun separa dan habuk boleh menurunkan output dengan ketara, jadi panel perlu dibersihkan dan diletakkan jauh daripada bayang." },
     { q: "Malaysia terletak berhampiran khatulistiwa. Kecondongan panel yang sesuai ialah…", opts: ["Rendah, hampir mendatar", "Hampir menegak (90°)", "Menghadap ke bawah", "Tidak penting langsung, panel boleh diletakkan mana-mana"], answer: 0, exp: "Matahari berada hampir di atas kepala sepanjang tahun, jadi kecondongan kecil biasanya memberi hasil terbaik. Kecondongan juga membantu hujan membersihkan panel." },
     { q: "Apakah kepanjangan FTMK, salah satu fakulti pada peta ini?", opts: ["Fakulti Teknologi Maklumat dan Komunikasi", "Fakulti Teknologi Mekanikal dan Kejuruteraan", "Fakulti Teknik Maklumat dan Kimia", "Fakulti Teknologi Media dan Komunikasi"], answer: 0, exp: "FTMK ialah Fakulti Teknologi Maklumat dan Komunikasi." },
-    { q: "Fakulti manakah yang dikenali dengan kod FKEKK?", opts: ["Fakulti Kejuruteraan Elektronik dan Kejuruteraan Komputer", "Fakulti Kejuruteraan Kimia dan Kejuruteraan Kos", "Fakulti Kejuruteraan Elektrik dan Kuasa", "Fakulti Kejuruteraan Kenderaan dan Kejuruteraan Kapal"], answer: 0, exp: "FKEKK ialah Fakulti Kejuruteraan Elektronik dan Kejuruteraan Komputer." },
+    { q: "Fakulti manakah yang dikenali dengan kod FTKEK?", opts: ["Fakulti Teknologi dan Kejuruteraan Elektronik dan Komputer", "Fakulti Teknologi dan Kejuruteraan Elektrik dan Kuasa", "Fakulti Teknologi Kimia dan Kejuruteraan Kos", "Fakulti Teknologi dan Kejuruteraan Kenderaan dan Kapal"], answer: 0, exp: "FTKEK ialah Fakulti Teknologi dan Kejuruteraan Elektronik dan Komputer." },
     { q: "Pada tahun berapakah UTeM memenangi Anugerah Hijau Melaka?", opts: ["2024", "2022", "2023", "2025"], answer: 0, exp: "UTeM memenangi Anugerah Hijau Melaka pada tahun 2024." },
     { q: "Berapakah pengurangan tenaga yang dicapai?", opts: ["17.8% hingga 19.3%", "5.2% hingga 8.1%", "30.5% hingga 35.0%", "50.0% hingga 60.0%"], answer: 0, exp: "Pengurangan penggunaan tenaga yang dicapai ialah antara 17.8% hingga 19.3%." }
   ];
