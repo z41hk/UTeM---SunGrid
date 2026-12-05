@@ -57,11 +57,32 @@ To add another faculty:
 
 The modal carousel reads that array. Faculties without photos still show “Gambar akan ditambah”.
 
-## Deployment
+## UI styling attempts
 
-The GitHub `main` branch is connected to Vercel. Every push to `main` auto-deploys in about a minute. No secrets are required.
+The base UI is plain white/flat (current `main`). A restyle to Apple's iOS 26 "Liquid Glass" design was attempted and is preserved as a separate branch for reference.
 
-Live site: https://utem-sungrid.vercel.app
+### Attempt 1 — `attempt-1` branch
+
+Branch: [`attempt-1`](https://github.com/z41hk/UTeM---SunGrid/tree/attempt-1)
+
+Applied a Liquid Glass overlay (`liquid-glass.css`) with:
+- Frosted-glass `backdrop-filter` surfaces on all UI elements
+- Glass design tokens in CSS variables (`--glass-bg-*`, `--glass-blur`, `--glass-inset-*`, etc.)
+- Segmented tab control, spring-eased animations, SVG icons
+- Light and dark theme support
+
+**Issues identified:** modal surface appeared grey/muddy in light theme due to double `backdrop-filter` compositing (the `.backdrop` overlay and `.bcard` both blurring); carousel dots rendered as large circles instead of small pills; title card safe-area positioning needed adjustment. The branch is preserved as-is for reference and future iteration.
+
+**Main is currently the original flat-white UI** so the Vercel live site shows the unchanged original.
+
+## How to restore or view Attempt 1
+
+```bash
+git checkout attempt-1        # view the Liquid Glass version
+git checkout main             # back to the original flat UI
+```
+
+A backup of the original `index.html` is also preserved in the `attempt-1` branch under `_backup_original_ui/`, along with a `REVERT.md` describing three restore methods.
 
 ## How to edit common things
 
@@ -73,6 +94,12 @@ All of this is in `index.html`.
 - **Campus lock** — `CAMPUS_POLY` (closed `[lon, lat]` ring) and `CAMPUS_BOUNDS` (bbox plus padding). `MASK_OUTER` is the rectangle used as the mask’s outer ring.
 - **Start camera** — `mapOpts`: centre `[102.3205, 2.3142]`, zoom `16.8`, pitch `60`, bearing `-20`.
 - **Click any building, not only faculties** — set `CLICKABLE_FACULTY_ONLY` to `false`.
+
+## Deployment
+
+The GitHub `main` branch is connected to Vercel. Every push to `main` auto-deploys in about a minute. No secrets are required.
+
+Live site: https://utem-sungrid.vercel.app
 
 ## Run locally
 

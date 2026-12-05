@@ -1,0 +1,24 @@
+{
+  "name": "utem-sungrid",
+  "version": "1.0.0",
+  "description": "*Peta kampus 3D untuk menjadikan tenaga solar UTeM nampak dan mudah difahami.*",
+  "main": "serve.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/z41hk/UTeM---SunGrid.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/z41hk/UTeM---SunGrid/issues"
+  },
+  "homepage": "https://github.com/z41hk/UTeM---SunGrid#readme",
+  "dependencies": {
+    "playwright": "^1.65.2"
+  }
+}
