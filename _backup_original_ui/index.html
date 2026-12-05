@@ -1,0 +1,1237 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>UTeM SunGrid – Peta Kampus</title>
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<style>
+html,body{height:100%;margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;background:#e9edf3}
+#map{position:fixed;inset:0}
+.chip{position:fixed;background:rgba(255,255,255,.92);color:#12261c;border-radius:14px;box-shadow:0 2px 10px rgba(0,0,0,.2);z-index:2}
+#title{top:calc(env(safe-area-inset-top,0px) + 12px);left:12px;padding:8px 14px}
+#title b{display:block;font-size:15px;color:#1f6f4a}
+#title span{font-size:12px;opacity:.75}
+#theme{right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 82px);width:46px;height:46px;border:0;font-weight:700;font-size:18px;color:#1f6f4a;cursor:pointer}
+#tilt{right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 28px);width:46px;height:46px;border:0;font-weight:700;font-size:14px;color:#1f6f4a;cursor:pointer}
+#debug{left:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 28px);padding:8px 12px;font-size:12px;font-weight:600;max-width:calc(100% - 80px);line-height:1.35}
+.backdrop{position:fixed;inset:0;z-index:4;display:none;align-items:center;justify-content:center;padding:calc(12px + env(safe-area-inset-top,0px)) 16px calc(12px + env(safe-area-inset-bottom,0px));background:rgba(6,12,9,0);backdrop-filter:blur(0);-webkit-backdrop-filter:blur(0);transition:background .22s linear}
+.backdrop.show{display:flex}
+.backdrop.open{background:rgba(6,12,9,.62);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+.bcard{position:relative;width:min(92vw,1100px);height:min(86vh,800px);max-height:min(86vh,800px);opacity:0;transform:translateY(24px) scale(.9);transition:opacity .32s cubic-bezier(.2,.9,.3,1.1),transform .32s cubic-bezier(.2,.9,.3,1.1);background:rgba(255,255,255,.97);color:#12261c;border-radius:20px;box-shadow:0 16px 48px rgba(0,0,0,.28);overflow:auto;box-sizing:border-box;padding:28px 28px 24px}
+.backdrop.open .bcard{opacity:1;transform:none}
+.backdrop.closing{background:rgba(6,12,9,0);backdrop-filter:blur(0);-webkit-backdrop-filter:blur(0)}
+.backdrop.closing .bcard{opacity:0;transform:translateY(24px) scale(.9);transition-duration:.2s;transition-timing-function:ease-in}
+.bcard-x{position:absolute;top:12px;right:12px;width:44px;height:44px;border:0;border-radius:12px;background:transparent;font-size:22px;cursor:pointer;color:inherit}
+.bcard h2{margin:0 48px 4px 0;font-size:26px;line-height:1.2;color:#1f6f4a}
+.bcard .kod{margin:0 0 8px;font-size:13px;opacity:.65}
+.bcard h3{margin:16px 0 6px;font-size:12px;letter-spacing:.04em;text-transform:uppercase;opacity:.7}
+.bcard p{margin:0;font-size:15px;line-height:1.45}
+.bgrid{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:stretch;margin-top:12px}
+.bgrid.has-photos{grid-template-columns:40% 60%}
+.bcard .pic{min-height:220px;height:100%;border-radius:16px;background:#d7dde8;display:flex;align-items:center;justify-content:center;font-size:15px;opacity:.8}
+.carousel{display:flex;flex-direction:column;min-width:0}
+.carousel-frame{position:relative;aspect-ratio:4/3;background:#d7dde8;border-radius:14px;overflow:hidden}
+.carousel-track{display:flex;height:100%;transition:transform .3s ease;touch-action:pan-y;pointer-events:auto}
+.carousel-slide{flex:0 0 100%;height:100%;display:flex;align-items:center;justify-content:center;position:relative}
+.carousel-slide img{max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;cursor:zoom-in}
+.carousel-skel{position:absolute;inset:0;background:linear-gradient(90deg,#d7dde8 0%,#eceff4 50%,#d7dde8 100%);background-size:200% 100%;animation:skel 1.2s linear infinite}
+.carousel-err{font-size:14px;opacity:.75;padding:16px;text-align:center}
+.carousel-nav{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:44px;border:0;border-radius:50%;background:rgba(255,255,255,.9);color:#12261c;font-size:22px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.18);z-index:5;pointer-events:auto;touch-action:manipulation}
+.carousel-prev{left:8px}
+.carousel-next{right:8px}
+.carousel-badge{position:absolute;top:10px;left:10px;background:#1f6f4a;color:#fff;font-size:11px;letter-spacing:.04em;text-transform:uppercase;padding:4px 8px;border-radius:8px;z-index:1}
+.carousel-meta{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:10px}
+.carousel-count{font-size:13px;opacity:.7;min-width:3.2em}
+.carousel-cap{flex:1;font-size:14px}
+.carousel-dots{display:flex;gap:6px;flex-wrap:wrap}
+.carousel-dot{width:10px;height:10px;padding:0;border:0;border-radius:50%;background:#c5ccd6;cursor:pointer;pointer-events:auto;touch-action:manipulation;min-width:44px;min-height:44px;background-clip:content-box;padding:17px}
+.carousel-dot.on{background:#1f6f4a}
+.lightbox{position:fixed;inset:0;z-index:6;display:none;align-items:center;justify-content:center;background:rgba(6,12,9,.86);padding:16px}
+.lightbox.show{display:flex}
+.lightbox img{max-width:96vw;max-height:90vh;object-fit:contain;border-radius:8px}
+.lightbox button{position:absolute;width:44px;height:44px;border:0;border-radius:50%;background:rgba(255,255,255,.92);color:#12261c;font-size:22px;cursor:pointer}
+.lightbox .lb-x{top:12px;right:12px}
+.lightbox .lb-prev{left:12px;top:50%;transform:translateY(-50%)}
+.lightbox .lb-next{right:12px;top:50%;transform:translateY(-50%)}
+@keyframes skel{0%{background-position:100% 0}100%{background-position:-100% 0}}
+body.night .bcard{background:rgba(15,23,34,.97);color:#e8eef6}
+body.night .bcard h2{color:#5fd29a}
+body.night .bcard .pic,body.night .carousel-frame{background:#243044}
+body.night .carousel-nav,body.night .lightbox button{background:rgba(15,23,34,.92);color:#e8eef6}
+body.night .carousel-dot{background:#3b4a66}
+body.night .carousel-dot.on{background:#5fd29a}
+body.night .carousel-badge{background:#5fd29a;color:#0f1722}
+@media (max-width:799px){.bgrid,.bgrid.has-photos{grid-template-columns:1fr}.bcard{padding:22px 18px 18px}.bcard h2{font-size:20px}.bcard .pic{min-height:160px}}
+@media (prefers-reduced-motion:reduce){.bcard,.backdrop.closing .bcard,.backdrop.open .bcard{transform:none;transition:opacity .2s linear}.backdrop{transition:background .2s linear}.carousel-track{transition:opacity .2s linear}.carousel-skel{animation:none}}
+@media (prefers-reduced-motion:reduce){.bcard,.backdrop.closing .bcard,.backdrop.open .bcard{transform:none;transition:opacity .2s linear}.backdrop{transition:background .2s linear}}
+/* ===== Sidebar: Tentang + Kuiz ===== */
+.sb-launch{left:12px;width:52px;height:52px;border:0;padding:0;cursor:pointer;color:#1f6f4a;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-family:inherit}
+.sb-launch span{font-size:19px;line-height:1}
+.sb-launch small{font-size:10px;font-weight:700;letter-spacing:.02em}
+#sb-about-btn{top:calc(env(safe-area-inset-top,0px) + 76px)}
+#sb-quiz-btn{top:calc(env(safe-area-inset-top,0px) + 134px)}
+.sb-launch.on{background:#1f6f4a;color:#fff}
+.sidebar{position:fixed;top:0;left:0;bottom:0;z-index:3;width:min(400px,92vw);display:flex;flex-direction:column;box-sizing:border-box;background:#fff;color:#12261c;box-shadow:6px 0 28px rgba(0,0,0,.25);border-radius:0 20px 20px 0;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);transform:translateX(-105%);visibility:hidden;transition:transform .3s cubic-bezier(.2,.9,.3,1),visibility 0s .3s}
+.sidebar.open{transform:none;visibility:visible;transition:transform .3s cubic-bezier(.2,.9,.3,1),visibility 0s}
+.sb-head{display:flex;align-items:center;gap:8px;padding:12px 12px 0 16px;border-bottom:1px solid rgba(0,0,0,.1)}
+.sb-tabs{display:flex;gap:4px;flex:1}
+.sb-tab{border:0;background:transparent;color:inherit;font:inherit;font-size:15px;font-weight:700;padding:12px 14px;min-height:44px;cursor:pointer;opacity:.6;border-bottom:3px solid transparent;margin-bottom:-1px}
+.sb-tab[aria-selected="true"]{opacity:1;color:#1f6f4a;border-bottom-color:#1f6f4a}
+.sb-x{width:44px;height:44px;border:0;border-radius:12px;background:transparent;color:inherit;font-size:22px;cursor:pointer}
+.sb-body{flex:1;overflow:auto;padding:18px 18px 28px;-webkit-overflow-scrolling:touch}
+.sb-body h2{margin:0 0 4px;font-size:22px;line-height:1.2;color:#1f6f4a}
+.sb-body h3{margin:18px 0 6px;font-size:12px;letter-spacing:.04em;text-transform:uppercase;opacity:.7}
+.sb-body p,.sb-body li{font-size:15px;line-height:1.5;margin:0}
+.sb-body ul{margin:0;padding-left:20px;display:grid;gap:6px}
+.sb-sub{font-size:13px;opacity:.65;margin-bottom:10px}
+.sb-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+.sb-stat{background:rgba(31,111,74,.1);border-radius:14px;padding:10px 6px;text-align:center}
+.sb-stat b{display:block;font-size:22px;color:#1f6f4a}
+.sb-stat span{font-size:11px;opacity:.75}
+.sb-note{margin-top:18px;font-size:12px;opacity:.6}
+.qz-top{display:flex;justify-content:space-between;align-items:center;font-size:13px;opacity:.75;margin-bottom:8px}
+.qz-bar{height:6px;border-radius:3px;background:rgba(0,0,0,.1);overflow:hidden;margin-bottom:16px}
+.qz-bar i{display:block;height:100%;background:#1f6f4a;transition:width .3s ease}
+.qz-q{font-size:17px;font-weight:700;line-height:1.35;margin:0 0 12px}
+.qz-opts{display:grid;gap:8px}
+.qz-opt{text-align:left;font:inherit;font-size:15px;line-height:1.35;color:inherit;background:rgba(0,0,0,.04);border:2px solid transparent;border-radius:14px;padding:12px 14px;min-height:44px;cursor:pointer}
+.qz-opt:hover:not(:disabled){border-color:#1f6f4a}
+.qz-opt:disabled{cursor:default}
+.qz-opt.ok{background:rgba(31,111,74,.18);border-color:#1f6f4a}
+.qz-opt.bad{background:rgba(200,50,50,.15);border-color:#c83232}
+.qz-exp{margin-top:12px;padding:12px 14px;border-radius:14px;background:rgba(31,111,74,.1);font-size:14px;line-height:1.45}
+.qz-btn{margin-top:14px;font:inherit;font-size:15px;font-weight:700;color:#fff;background:#1f6f4a;border:0;border-radius:14px;padding:12px 20px;min-height:44px;cursor:pointer}
+.qz-score{font-size:44px;font-weight:800;color:#1f6f4a;margin:6px 0}
+body.night .sidebar{background:#0f1722;color:#e8eef6}
+body.night .sb-head{border-bottom-color:rgba(255,255,255,.12)}
+body.night .sb-tab[aria-selected="true"]{color:#5fd29a;border-bottom-color:#5fd29a}
+body.night .sb-body h2,body.night .qz-score{color:#5fd29a}
+body.night .sb-stat{background:rgba(95,210,154,.12)}
+body.night .sb-stat b{color:#5fd29a}
+body.night .qz-opt{background:rgba(255,255,255,.07)}
+body.night .qz-opt:hover:not(:disabled){border-color:#5fd29a}
+body.night .qz-opt.ok{background:rgba(95,210,154,.2);border-color:#5fd29a}
+body.night .qz-opt.bad{background:rgba(255,100,100,.18);border-color:#ff6464}
+body.night .qz-exp{background:rgba(95,210,154,.12)}
+body.night .qz-bar{background:rgba(255,255,255,.15)}
+body.night .qz-bar i,body.night .qz-btn{background:#5fd29a;color:#0f1722}
+@media (max-width:799px){.sidebar{width:100vw;border-radius:0}.sb-launch{width:48px;height:48px}#sb-about-btn{top:calc(env(safe-area-inset-top,0px) + 72px)}#sb-quiz-btn{top:calc(env(safe-area-inset-top,0px) + 126px)}}
+@media (prefers-reduced-motion:reduce){.sidebar,.sidebar.open{transition:opacity .2s linear,visibility 0s}.sidebar{opacity:0;transform:none}.sidebar.open{opacity:1}.qz-bar i{transition:none}}
+/* ===== About page ===== */
+.ab-hero{position:relative;overflow:hidden;border-radius:18px;padding:20px 18px 18px;color:#fff;background:linear-gradient(135deg,#1f6f4a 0%,#2e9d6b 60%,#d9a400 135%)}
+.ab-sun{position:absolute;right:-14px;top:-16px;font-size:96px;line-height:1;opacity:.3}
+.sb-body .ab-hero h2{color:#fff;font-size:28px;margin:0}
+.sb-body .ab-hero p{color:#fff;position:relative}
+.ab-sub{font-weight:700;margin-top:2px !important}
+.ab-tag{opacity:.9;margin-top:8px !important;font-size:14px !important}
+.sb-body h3.ab-sec{display:flex;align-items:center;gap:10px;margin:26px 0 10px;font-size:17px;font-weight:800;letter-spacing:0;text-transform:none;opacity:1;color:#1f6f4a}
+.ab-sec i{font-style:normal;font-size:12px;font-weight:800;background:#1f6f4a;color:#fff;border-radius:8px;padding:3px 8px;min-width:18px;text-align:center}
+.ab-sec.ab-fun i{background:#f2b705;color:#3a2c00}
+.sb-stats{margin-top:2px}
+.ab-obj{list-style:none;padding:0 !important;margin-top:8px !important}
+.ab-obj li{display:flex;gap:12px;align-items:flex-start}
+.ab-ic{flex:0 0 auto;width:34px;height:34px;border-radius:10px;background:rgba(31,111,74,.12);display:flex;align-items:center;justify-content:center;font-size:17px}
+.ab-obj li>span:last-child{padding-top:5px}
+.ab-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.ab-chip{font-size:13px;font-weight:700;padding:6px 11px;border-radius:999px;background:rgba(0,0,0,.06)}
+.ab-chip.pic{background:#1f6f4a;color:#fff}
+.sb-body .ab-legend{font-size:12px;opacity:.6;margin-top:6px}
+.ff-card{margin-top:12px;padding:16px;border-radius:18px;background:rgba(31,111,74,.08);border:1px solid rgba(31,111,74,.18)}
+.ff-head{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.ff-ic{flex:0 0 auto;width:44px;height:44px;border-radius:14px;background:#1f6f4a;display:flex;align-items:center;justify-content:center;font-size:23px}
+.ff-n{font-size:11px;letter-spacing:.05em;text-transform:uppercase;opacity:.6;font-weight:700}
+.ff-head h4{margin:0;font-size:16px;line-height:1.25}
+.ff-big{font-size:32px;font-weight:800;line-height:1.1;color:#1f6f4a;margin:2px 0 10px}
+.ff-big small{font-size:15px;font-weight:700;opacity:.8}
+.ff-src{margin-top:10px;font-size:11px;opacity:.6}
+.sb-body .ff-cap{font-size:12px;opacity:.65;margin:6px 0 10px}
+.ab-bars{display:grid;gap:7px}
+.ab-bar{display:grid;grid-template-columns:38px 1fr;align-items:center;gap:8px;font-size:12px;font-weight:700}
+.ab-bar>div{height:28px;border-radius:9px;background:rgba(0,0,0,.08);overflow:hidden}
+.ab-bar i{display:flex;align-items:center;justify-content:flex-end;box-sizing:border-box;padding-right:9px;height:100%;width:0;border-radius:9px;background:linear-gradient(90deg,#2e9d6b,#1f6f4a);color:#fff;font-style:normal;font-size:12px;white-space:nowrap;transition:width .9s cubic-bezier(.2,.8,.2,1)}
+.go .ab-bar i{width:var(--w)}
+.ab-bar:nth-child(2) i{transition-delay:.12s}.ab-bar:nth-child(3) i{transition-delay:.24s}
+.ff-bolts{display:flex;gap:4px;font-size:22px;margin-bottom:10px}
+.ff-bolts span{opacity:.25;transform:scale(.7)}
+.go .ff-bolts span{animation:ffpop .45s both}
+.ff-bolts span:nth-child(2){animation-delay:.12s !important}.ff-bolts span:nth-child(3){animation-delay:.24s !important}.ff-bolts span:nth-child(4){animation-delay:.36s !important}.ff-bolts span:nth-child(5){animation-delay:.48s !important}
+.ff-stars{display:flex;gap:6px;font-size:38px;line-height:1;color:#f2b705;margin-bottom:6px;text-shadow:0 2px 6px rgba(242,183,5,.4)}
+.ff-stars span{opacity:.25;transform:scale(.6)}
+.go .ff-stars span{animation:ffpop .5s both}
+@keyframes ffpop{0%{opacity:.25;transform:scale(.6)}70%{opacity:1;transform:scale(1.25)}100%{opacity:1;transform:scale(1)}}
+.ff-gold{background:linear-gradient(135deg,#fff4c9,#ffdc73);border-color:#e0b23c;color:#3a2c00}
+.ff-gold .ff-ic{background:#b8860b}
+.ff-win{display:inline-block;background:#b8860b;color:#fff;font-weight:800;font-size:13px;letter-spacing:.08em;padding:5px 12px;border-radius:8px;margin-bottom:10px}
+.go .ff-win{animation:ffpop .5s .1s both}
+.ff-years{display:flex;gap:8px;margin-bottom:10px}
+.ff-years span{font-size:20px;font-weight:800;padding:4px 14px;border-radius:999px;background:rgba(255,255,255,.65);border:2px solid #b8860b}
+body.night .sb-body h3.ab-sec{color:#5fd29a}
+body.night .ab-sec i{background:#5fd29a;color:#0f1722}
+body.night .ab-sec.ab-fun i{background:#f2b705;color:#3a2c00}
+body.night .ab-hero{background:linear-gradient(135deg,#14503a 0%,#1f7a55 60%,#8a6a00 135%)}
+body.night .ab-ic{background:rgba(95,210,154,.15)}
+body.night .ab-chip{background:rgba(255,255,255,.1)}
+body.night .ab-chip.pic{background:#5fd29a;color:#0f1722}
+body.night .ff-card{background:rgba(95,210,154,.08);border-color:rgba(95,210,154,.22)}
+body.night .ff-ic{background:#1f7a55}
+body.night .ff-big{color:#5fd29a}
+body.night .ab-bar>div{background:rgba(255,255,255,.12)}
+body.night .ab-bar i{background:linear-gradient(90deg,#3fbf87,#5fd29a);color:#0f1722}
+body.night .ff-gold{background:linear-gradient(135deg,#4a3a10,#7a5f12);border-color:#b8860b;color:#fff3c4}
+body.night .ff-gold .ff-ic{background:#b8860b}
+body.night .ff-years span{background:rgba(0,0,0,.25);border-color:#e0b23c}
+@media (prefers-reduced-motion:reduce){.ab-bar i{transition:none}.go .ff-bolts span,.go .ff-stars span,.go .ff-win{animation:none;opacity:1;transform:none}.ff-bolts span,.ff-stars span{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+<div id="map"></div>
+<div class="chip" id="title"><b>UTeM SunGrid</b><span>Peta Kampus UTeM</span></div>
+<button class="chip" id="tilt">2D</button>
+<button class="chip" id="theme" aria-label="Siang atau malam">☀</button>
+<button class="chip sb-launch" id="sb-about-btn" type="button" aria-label="Buka Tentang"><span>ℹ️</span><small>Tentang</small></button>
+<button class="chip sb-launch" id="sb-quiz-btn" type="button" aria-label="Buka Kuiz"><span>❓</span><small>Kuiz</small></button>
+<aside id="sidebar" class="sidebar" aria-label="Tentang dan Kuiz" aria-hidden="true">
+  <div class="sb-head">
+    <div class="sb-tabs" role="tablist">
+      <button class="sb-tab" id="tab-about" role="tab" aria-controls="pane-about" aria-selected="true" type="button">Tentang</button>
+      <button class="sb-tab" id="tab-quiz" role="tab" aria-controls="pane-quiz" aria-selected="false" type="button">Kuiz</button>
+    </div>
+    <button class="sb-x" id="sb-close" type="button" aria-label="Tutup panel">×</button>
+  </div>
+  <div class="sb-body">
+    <section id="pane-about" role="tabpanel" aria-labelledby="tab-about">
+      <div class="ab-hero">
+        <div class="ab-sun" aria-hidden="true">☀️</div>
+        <h2>UTeM SunGrid</h2>
+        <p class="ab-sub">Peta Interaktif Panel Solar UTeM</p>
+        <p class="ab-tag">Meneroka lokasi tenaga solar untuk kampus yang lebih lestari.</p>
+      </div>
+
+      <h3 class="ab-sec"><i>01</i>Tentang Projek</h3>
+      <p>UTeM SunGrid merupakan sebuah platform pemetaan interaktif yang dibangunkan untuk memaparkan lokasi panel solar di sekitar kampus Universiti Teknikal Malaysia Melaka (UTeM). Platform ini membolehkan pengguna meneroka lokasi bangunan yang mempunyai pemasangan panel solar serta melihat maklumat dan gambar berkaitan.</p>
+
+      <h3 class="ab-sec"><i>02</i>Statistik Projek</h3>
+      <div class="sb-stats">
+        <div class="sb-stat"><b class="ab-num" id="st-fac" data-to="5">5</b><span>Fakulti</span></div>
+        <div class="sb-stat"><b class="ab-num" id="st-pic" data-to="2">2</b><span>Ada gambar</span></div>
+        <div class="sb-stat"><b class="ab-num" id="st-img" data-to="7">7</b><span>Jumlah gambar</span></div>
+      </div>
+
+      <h3 class="ab-sec"><i>03</i>Objektif Projek</h3>
+      <p>Projek ini bertujuan untuk:</p>
+      <ul class="ab-obj">
+        <li><span class="ab-ic">📍</span><span>Menyediakan peta interaktif bagi menunjukkan lokasi panel solar di kampus UTeM.</span></li>
+        <li><span class="ab-ic">🏢</span><span>Memudahkan pengguna mengenal pasti bangunan yang mempunyai pemasangan panel solar.</span></li>
+        <li><span class="ab-ic">🖼️</span><span>Menyediakan maklumat visual melalui galeri gambar panel solar.</span></li>
+        <li><span class="ab-ic">🌱</span><span>Meningkatkan kesedaran tentang penggunaan tenaga boleh diperbaharui dan kelestarian alam sekitar.</span></li>
+      </ul>
+
+      <h3 class="ab-sec"><i>04</i>Skop Projek</h3>
+      <p>Pemetaan ini memberi tumpuan kepada lokasi pemasangan panel solar di kawasan kampus UTeM, merangkumi lima fakulti yang telah dikenal pasti. Setiap lokasi yang dipaparkan menyediakan maklumat bangunan dan galeri gambar berdasarkan data yang dikumpulkan di lapangan.</p>
+      <div class="ab-chips" id="ab-chips"></div>
+      <p class="ab-legend">📷 = sudah ada galeri gambar</p>
+
+      <h3 class="ab-sec"><i>05</i>Cara Penggunaan</h3>
+      <ul class="ab-how">
+        <li>Ketik label fakulti atau bangunannya untuk membuka kad maklumat.</li>
+        <li>Leret atau tekan anak panah untuk menyelak gambar; ketik gambar untuk membesarkannya.</li>
+        <li>Butang <b>2D / 3D</b> menukar sudut pandangan, dan butang matahari/bulan menukar mod siang atau malam.</li>
+      </ul>
+
+      <h3 class="ab-sec"><i>06</i>Sumber Data</h3>
+      <p>OpenStreetMap, OpenFreeMap dan gambar lapangan UTeM.</p>
+
+      <h3 class="ab-sec ab-fun"><i>⚡</i>Fakta Menarik tentang UTeM</h3>
+
+      <article class="ff-card ff-gold">
+        <div class="ff-head"><span class="ff-ic">🏆</span><div><div class="ff-n">Fakta 1</div><h4>Anugerah Tenaga Kebangsaan 2024</h4></div></div>
+        <div class="ff-win">PEMENANG!</div>
+        <div class="ff-years"><span>2021</span><span>2024</span></div>
+        <p>UTeM memenangi Anugerah Tenaga Kebangsaan (NEA) 2024 dalam kategori Pengurusan Tenaga Bangunan Besar. UTeM turut memenanginya pada tahun 2021.</p>
+        <div class="ff-src">Sumber: Berita rasmi UTeM · news.utem.edu.my</div>
+      </article>
+
+      <article class="ff-card">
+        <div class="ff-head"><span class="ff-ic">📉</span><div><div class="ff-n">Fakta 2</div><h4>Pengurangan Penggunaan Tenaga</h4></div></div>
+        <div class="ff-big">17.8% → 19.3%</div>
+        <div class="ab-bars">
+          <div class="ab-bar"><span>2021</span><div><i style="--w:71%">17.8%</i></div></div>
+          <div class="ab-bar"><span>2022</span><div><i style="--w:74%">18.5%</i></div></div>
+          <div class="ab-bar"><span>2023</span><div><i style="--w:77%">19.3%</i></div></div>
+        </div>
+        <p class="ff-cap">Berbanding garis asas 2018.</p>
+        <p>UTeM mengurangkan penggunaan tenaga sebanyak 17.8% pada 2021, 18.5% pada 2022 dan 19.3% pada 2023 berbanding garis asas 2018.</p>
+        <div class="ff-src">Sumber: Laporan SDG 7 UTeM · sustainability.utem.edu.my</div>
+      </article>
+
+      <article class="ff-card">
+        <div class="ff-head"><span class="ff-ic">💡</span><div><div class="ff-n">Fakta 3</div><h4>Berjuta kWh Dijimatkan</h4></div></div>
+        <div class="ff-big"><span class="ab-num" data-to="8.4" data-dec="1">8.4</span> <small>juta kWh</small></div>
+        <div class="ff-bolts" aria-hidden="true"><span>⚡</span><span>⚡</span><span>⚡</span><span>⚡</span><span>⚡</span></div>
+        <p>UTeM mencapai penjimatan tenaga terkumpul melebihi 8.4 juta kWh antara 2021 dan 2023.</p>
+        <div class="ff-src">Sumber: UTeM Sustainability · Initiative 4</div>
+      </article>
+
+      <article class="ff-card">
+        <div class="ff-head"><span class="ff-ic">🌿</span><div><div class="ff-n">Fakta 4</div><h4>Pengurangan Pelepasan Karbon</h4></div></div>
+        <div class="ff-big"><span class="ab-num" data-to="6758" data-comma data-suf="+">6,758+</span> <small>tan CO₂</small></div>
+        <p>Inisiatif penjimatan tenaga UTeM mengelakkan pelepasan lebih 6,758.2 tan CO₂ antara 2021 dan 2023.</p>
+        <div class="ff-src">Sumber: UTeM Sustainability · Initiative 4</div>
+      </article>
+
+      <article class="ff-card">
+        <div class="ff-head"><span class="ff-ic">🏅</span><div><div class="ff-n">Fakta 5</div><h4>Pengiktirafan Tenaga ASEAN</h4></div></div>
+        <div class="ff-stars" aria-label="3 bintang"><span style="animation-delay:.1s">★</span><span style="animation-delay:.25s">★</span><span style="animation-delay:.4s">★</span></div>
+        <div class="ff-big">3-Star EMGS</div>
+        <p>UTeM telah memperoleh pensijilan Energy Management Gold Standard (EMGS) 3 Bintang, mengiktiraf usaha pengurusan tenaganya.</p>
+      </article>
+    </section>
+    <section id="pane-quiz" role="tabpanel" aria-labelledby="tab-quiz" hidden>
+      <div id="quiz"></div>
+    </section>
+  </div>
+</aside>
+<div id="backdrop" class="backdrop">
+  <div id="bcard" class="bcard" role="dialog" aria-modal="true" aria-labelledby="bcard-title" aria-hidden="true">
+    <button class="bcard-x" type="button" aria-label="Tutup">×</button>
+    <div id="bcard-body"></div>
+  </div>
+</div>
+<div id="lightbox" class="lightbox" hidden>
+  <button type="button" class="lb-x" aria-label="Tutup gambar">×</button>
+  <button type="button" class="lb-prev" aria-label="Gambar sebelumnya">‹</button>
+  <img alt="">
+  <button type="button" class="lb-next" aria-label="Gambar seterusnya">›</button>
+</div>
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script>
+var palettes = {
+  day: {
+    bg:"#e9edf3", campus:"#e2e7ef", grass:"#cdeac3", woods:"#a8d49a",
+    water:"#8ec9f0", waterOutline:"#6fb2e0",
+    roadCasing:"#cfd5e1", roadFill:"#ffffff", roadPrimary:"#ffd25a",
+    roadPrimaryCasing:"#e0b23c", roadService:"#e8ebf1",
+    buildingLow:"#fff6e6", buildingMid:"#e4dcff", buildingHigh:"#cfe0ff",
+    roofLow:"#fffdf8", roofMid:"#f3eeff", roofHigh:"#e8f1ff",
+    text:"#2c3a4a", textHalo:"#ffffff", outline:"#1f6f4a",
+    label:"#1b2a38", labelHalo:"#ffffff", dot:"#1f6f4a", selected:"#1f6f4a"
+  },
+  night: {
+    bg:"#0f1722", campus:"#1a2433", grass:"#1d3a2b", woods:"#15291f",
+    water:"#17324d", waterOutline:"#245a78",
+    roadCasing:"#1b2433", roadFill:"#2c3a4f", roadPrimary:"#c9a227",
+    roadPrimaryCasing:"#8a7018", roadService:"#243044",
+    buildingLow:"#3b4a66", buildingMid:"#4c5e82", buildingHigh:"#5a6f99",
+    roofLow:"#5c6e8c", roofMid:"#6b7fa3", roofHigh:"#7d91b5",
+    text:"#ffffff", textHalo:"rgba(0,0,0,.75)", outline:"#5fd29a",
+    label:"#ffffff", labelHalo:"rgba(0,0,0,.8)", dot:"#5fd29a", selected:"#5fd29a"
+  }
+};
+
+var noLock = /\bnolock\b/.test(location.search);
+var CLICKABLE_FACULTY_ONLY = true;
+var CLOSE_FLY_MS = 2600;
+var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+var CAMPUS_BOUNDS = [[102.310337, 2.298282], [102.331156, 2.323705]];
+var CAMPUS_POLY = [
+  [102.316473, 2.303086], [102.317041, 2.302864], [102.318292, 2.302669],
+  [102.320031, 2.302152], [102.323630, 2.300944], [102.327817, 2.300282],
+  [102.329070, 2.305815], [102.328032, 2.308574], [102.327895, 2.310129],
+  [102.327722, 2.311187], [102.327504, 2.311831], [102.329156, 2.317941],
+  [102.328994, 2.321677], [102.328586, 2.321705], [102.327264, 2.321526],
+  [102.326560, 2.321157], [102.325552, 2.320364], [102.322397, 2.320085],
+  [102.315410, 2.319995], [102.314722, 2.320149], [102.314606, 2.318126],
+  [102.314678, 2.317014], [102.314541, 2.316625], [102.313968, 2.313716],
+  [102.313371, 2.313062], [102.313253, 2.312005], [102.312967, 2.311414],
+  [102.313207, 2.307815], [102.313106, 2.307260], [102.312337, 2.305008],
+  [102.313887, 2.304403], [102.315152, 2.303816], [102.316473, 2.303086]
+];
+var MASK_OUTER = [
+  [102.250, 2.250],
+  [102.390, 2.250],
+  [102.390, 2.380],
+  [102.250, 2.380],
+  [102.250, 2.250]
+];
+var CAMPUS_HOLE = CAMPUS_POLY.slice().reverse();
+var maskData = {
+  type: "Feature",
+  geometry: { type: "Polygon", coordinates: [MASK_OUTER, CAMPUS_HOLE] }
+};
+var outlineData = {
+  type: "Feature",
+  geometry: { type: "LineString", coordinates: CAMPUS_POLY }
+};
+
+var BUILDINGS = [
+  { id:"ftkm", name:"Fakulti Teknologi Kejuruteraan Mekanikal (FTKM)", short:"FTKM", lon:102.322973, lat:2.307932, rank:100, isFaculty:true,
+    images:[
+      { src:"images/ftkm/1.jpg", caption:"Panel solar FTKM – gambar 1", ref:false },
+      { src:"images/ftkm/2.jpg", caption:"Panel solar FTKM – gambar 2", ref:false },
+      { src:"images/ftkm/3.jpg", caption:"Panel solar FTKM – gambar 3", ref:false },
+      { src:"images/ftkm/4.jpg", caption:"Panel solar FTKM – gambar 4", ref:false },
+      { src:"images/ftkm/5.jpg", caption:"Panel solar FTKM – gambar 5", ref:false },
+      { src:"images/ftkm/6.jpg", caption:"Panel solar FTKM – gambar 6", ref:false }
+    ] },
+
+  { id:"ftkip", name:"Fakulti Teknologi Kejuruteraan Industri dan Pembuatan (FTKIP)", short:"FTKIP", lon:102.320909, lat:2.307526, rank:100, isFaculty:true },
+
+  { id:"ftmk", name:"Fakulti Teknologi Maklumat dan Komunikasi (FTMK) UTeM", short:"FTMK", lon:102.318871, lat:2.308050, rank:100, isFaculty:true,
+    images:[
+      { src:"images/ftmk/1.jpg", caption:"Panel solar FTMK – gambar 1", ref:false },
+      { src:"images/ftmk/2.jpg", caption:"Panel solar FTMK – gambar 2", ref:false },
+      { src:"images/ftmk/3.jpg", caption:"Panel solar FTMK – gambar 3", ref:false },
+      { src:"images/ftmk/4.jpg", caption:"Panel solar FTMK – gambar 4", ref:false },
+      { src:"images/ftmk/5.jpg", caption:"Panel solar FTMK – gambar 5", ref:false },
+      { src:"images/ftmk/6.jpg", caption:"Panel solar FTMK – gambar 6", ref:false },
+      { src:"images/ftmk/meme.jpg", caption:"easter egg", ref:false }
+   ] },
+
+  { id:"ftkek", name:"Fakulti Teknologi dan Kejuruteraan Elektronik dan Komputer (FTKEK) UTeM", short:"FTKEK", lon:102.318239, lat:2.313815, rank:100, isFaculty:true,
+    images:[
+      { src:"images/ftkek/1.jpg", caption:"Panel solar FTKEK – gambar 1", ref:false },
+      { src:"images/ftkek/2.jpg", caption:"Panel solar FTKEK – gambar 2", ref:false },
+      { src:"images/ftkek/2-rujukan.jpg", caption:"Rujukan", ref:true },
+      { src:"images/ftkek/3.jpg", caption:"Panel solar FTKEK – gambar 3", ref:false }
+    ] },
+
+  { id:"ftke", name:"Fakulti Teknologi Kejuruteraan Elektrik (FTKE)", short:"FTKE", lon:102.319800, lat:2.314379, rank:100, isFaculty:true,
+    images:[
+      { src:"images/ftke/1.jpg", caption:"Panel solar FTKE – gambar 1", ref:false },
+      { src:"images/ftke/2.jpg", caption:"Panel solar FTKE – gambar 2", ref:false },
+      { src:"images/ftke/3.jpg", caption:"Panel solar FTKE – gambar 3", ref:false },
+      { src:"images/ftke/4.jpg", caption:"Panel solar FTKE – gambar 4", ref:false }
+    ] },
+
+  { id:"sukan", name:"Pusat Sukan", short:"Pusat Sukan", lon:102.320740, lat:2.316778, rank:90, isFaculty:true,
+  images:[
+      { src:"images/sukan/1.jpg", caption:"Panel solar Pusat Sukan – gambar 1", ref:false },
+      { src:"images/sukan/2.jpg", caption:"Panel solar Pusat Sukan – gambar 2", ref:false },
+      { src:"images/sukan/3.jpg", caption:"Panel solar Pusat Sukan – gambar 3", ref:false }
+    ] },
+
+  { id:"ppp", name:"Pusat Persatuan Pelajar", short:"PPP", lon:102.318756, lat:2.310133, rank:90,
+    images:[
+      { src:"images/ppp/1.jpg", caption:"Panel solar Pusat Persatuan Pelajar – gambar 1", ref:false },
+      { src:"images/ppp/1 refrence.png", caption:"Rujukan", ref:true },
+    ] },
+
+  { id:"pembangunan", name:"Pusat Pembangunan UTeM", short:"Pembangunan", lon:102.324470, lat:2.315888, rank:90,
+    images:[
+      { src:"images/pembangunan/1.jpg", caption:"Panel solar Pusat Pembangunan UTeM – gambar 1", ref:false },
+      { src:"images/pembangunan/2.jpg", caption:"Panel solar Pusat Pembangunan UTeM – gambar 2", ref:false },
+      { src:"images/pembangunan/3.jpg", caption:"Panel solar Pusat Pembangunan UTeM – gambar 3", ref:false },
+      { src:"images/pembangunan/4.jpg", caption:"Panel solar Pusat Pembangunan UTeM – gambar 4", ref:false }
+    ] },
+
+  { id:"perkhidmatan", name:"Pusat Perkhidmatan", short:"Perkhidmatan", lon:102.319281, lat:2.310811, rank:90,
+    images:[
+      { src:"images/perkhidmatan/1.jpg", caption:"Panel solar Pusat Perkhidmatan – gambar 1", ref:false },
+      { src:"images/perkhidmatan/1 refrence.png", caption:"Rujukan", ref:true },
+    ] },
+
+  { id:"teaching-factory", name:"Teaching Factory UTeM", short:"Teaching Factory", lon:102.319533, lat:2.306050, rank:90,
+    images:[
+      { src:"images/teaching-factory/1.jpg", caption:"Panel solar Teaching Factory UTeM – gambar 1", ref:false },
+      { src:"images/teaching-factory/1 refrence.jpg", caption:"Rujukan", ref:true },
+    ] },
+  
+  { id:"dewan-kuliah", name:"Dewan Kuliah", short:"Dewan Kuliah", lon:102.322687, lat:2.312233, rank:90,
+    images:[
+      { src:"images/dewan-kuliah/1.jpg", caption:"Panel solar Dewan Kuliah – gambar 1", ref:false },
+      { src:"images/dewan-kuliah/2.jpg", caption:"Panel solar Dewan Kuliah – gambar 1", ref:false },
+  ] }
+];
+var OTHER_BUILDINGS = [
+  { id:"perpustakaan", name:"Perpustakaan Laman Hikmah", short:"Perpustakaan", lon:102.320552, lat:2.309103, rank:100 },
+  { id:"canselor", name:"Dewan Canselor", short:"Canselor", lon:102.322283, lat:2.311318, rank:100 },
+  { id:"masjid", name:"Masjid Sayyidina Abu Bakar", short:"Masjid", lon:102.318586, lat:2.311968, rank:100 },
+  { id:"sps", name:"Sekolah Pengajian Siswazah", short:"SPS", lon:102.318589, lat:2.305707, rank:100 },
+  { id:"crim", name:"Pusat Pengurusan Penyelidikan dan Inovasi (CRIM)", short:"CRIM", lon:102.319085, lat:2.306606, rank:100 },
+  { id:"hepa", name:"Bangunan HEPA", short:"HEPA", lon:102.320922, lat:2.313161, rank:90 },
+  { id:"stadium", name:"Stadium UTeM", short:"Stadium", lon:102.321244, lat:2.317880, rank:90 },
+  { id:"spab", name:"Sekolah Pengajian Antarabangsa dan Bahasa Global", short:"SPAB", lon:102.319503, lat:2.309286, rank:80 },
+  { id:"canselori", name:"Canselori", short:"Canselori", lon:102.321265, lat:2.313763, rank:80 },
+  { id:"uace", name:"Pusat Alumni, Kerjaya & Kebolehpasaran (U-ACE)", short:"U-ACE", lon:102.323448, lat:2.314085, rank:70 },
+  { id:"bendahari", name:"Pejabat Bendahari", short:"Bendahari", lon:102.321164, lat:2.313427, rank:70 },
+  { id:"kesihatan", name:"Pusat Kesihatan", short:"Kesihatan", lon:102.317562, lat:2.309984, rank:70 },
+  { id:"keselamatan", name:"Pejabat Keselamatan (Polis Bantuan UTeM)", short:"Keselamatan", lon:102.316415, lat:2.305050, rank:70 },
+  { id:"kka", name:"Kolej Kediaman A", short:"KK-A", lon:102.316027, lat:2.314588, rank:40 },
+  { id:"kkb", name:"Kolej Kediaman B", short:"KK-B", lon:102.315662, lat:2.316203, rank:40 },
+  { id:"kasturi", name:"Kasturi", short:"Kasturi", lon:102.314576, lat:2.311015, rank:40 },
+  { id:"lekiu", name:"Lekiu", short:"Lekiu", lon:102.313701, lat:2.311078, rank:40 },
+  { id:"lekir", name:"Lekir", short:"Lekir", lon:102.313990, lat:2.310442, rank:40 },
+  { id:"jebat", name:"Jebat", short:"Jebat", lon:102.314340, lat:2.308714, rank:40 },
+  { id:"tuah", name:"Tuah", short:"Tuah", lon:102.315031, lat:2.308714, rank:40 },
+  { id:"satria", name:"Kafeteria Satria", short:"Satria", lon:102.314953, lat:2.310347, rank:30 },
+  { id:"sasana", name:"Sasana Niaga", short:"Sasana", lon:102.318480, lat:2.311336, rank:30 },
+  { id:"kafe1", name:"Kafeteria Pelajar 1", short:"Kafe 1", lon:102.318919, lat:2.313648, rank:30 },
+  { id:"kafe2", name:"Kafeteria Pelajar 2", short:"Kafe 2", lon:102.318624, lat:2.310708, rank:30 },
+  { id:"kafe3", name:"Kafeteria Pelajar 3", short:"Kafe 3", lon:102.318982, lat:2.305474, rank:30 }
+];
+var labelData = {
+  type: "FeatureCollection",
+  features: BUILDINGS.map(function (b) {
+    return { type: "Feature", properties: { id: b.id, name: b.name, short: b.short, rank: b.rank }, geometry: { type: "Point", coordinates: [b.lon, b.lat] } };
+  })
+};
+function catalog() {
+  return CLICKABLE_FACULTY_ONLY ? BUILDINGS : BUILDINGS.concat(OTHER_BUILDINGS);
+}
+
+var bldgH = ["max", ["coalesce", ["get", "render_height"], 9], 9];
+var bldgB = ["coalesce", ["get", "render_min_height"], 0];
+var roadFilter = ["in", "class", "motorway", "trunk", "primary", "secondary", "tertiary", "minor", "service", "path"];
+var fillWidth = ["interpolate", ["exponential", 1.5], ["zoom"],
+  13, ["match", ["get", "class"], ["motorway", "trunk", "primary"], 2.2, "secondary", 1.6, ["tertiary", "minor"], 1.1, 0.6],
+  17, ["match", ["get", "class"], ["motorway", "trunk", "primary"], 7.5, "secondary", 5.5, ["tertiary", "minor"], 3.6, "service", 2.2, 1.2],
+  20, ["match", ["get", "class"], ["motorway", "trunk", "primary"], 22, "secondary", 16, ["tertiary", "minor"], 11, "service", 6, 3]];
+var caseWidth = ["interpolate", ["exponential", 1.5], ["zoom"],
+  13, ["match", ["get", "class"], ["motorway", "trunk", "primary"], 3.4, "secondary", 2.6, ["tertiary", "minor"], 2, 1.2],
+  17, ["match", ["get", "class"], ["motorway", "trunk", "primary"], 10, "secondary", 7.5, ["tertiary", "minor"], 5.2, "service", 3.4, 2],
+  20, ["match", ["get", "class"], ["motorway", "trunk", "primary"], 28, "secondary", 20, ["tertiary", "minor"], 14, "service", 8, 4.5]];
+
+function roadColor(p, kind) {
+  if (kind === "casing") return ["match", ["get", "class"], ["motorway", "trunk", "primary"], p.roadPrimaryCasing, p.roadCasing];
+  return ["match", ["get", "class"], ["motorway", "trunk", "primary"], p.roadPrimary, ["service", "path"], p.roadService, p.roadFill];
+}
+function bldgColor(p, roof) {
+  return ["interpolate", ["linear"], bldgH, 0, roof ? p.roofLow : p.buildingLow, 12, roof ? p.roofMid : p.buildingMid, 30, roof ? p.roofHigh : p.buildingHigh];
+}
+
+function makeLayers(p) {
+  return [
+    { id:"bg", type:"background", paint:{ "background-color": p.bg } },
+    { id:"land-campus", type:"fill", source:"omt", "source-layer":"landuse",
+      filter:["in","class","residential","school","university","college","commercial","industrial","retail","hospital","stadium"],
+      paint:{ "fill-color": p.campus } },
+    { id:"land-grass", type:"fill", source:"omt", "source-layer":"landcover",
+      filter:["in","class","grass","farmland"],
+      paint:{ "fill-color": p.grass } },
+    { id:"land-pitch", type:"fill", source:"omt", "source-layer":"landuse",
+      filter:["in","class","pitch","playground","track","park"],
+      paint:{ "fill-color": p.grass } },
+    { id:"park", type:"fill", source:"omt", "source-layer":"park",
+      paint:{ "fill-color": p.grass } },
+    { id:"land-woods", type:"fill", source:"omt", "source-layer":"landcover",
+      filter:["==","class","wood"],
+      paint:{ "fill-color": p.woods } },
+    { id:"water", type:"fill", source:"omt", "source-layer":"water",
+      paint:{ "fill-color": p.water } },
+    { id:"water-outline", type:"line", source:"omt", "source-layer":"water",
+      paint:{ "line-color": p.waterOutline, "line-width": 1 } },
+    { id:"waterway", type:"line", source:"omt", "source-layer":"waterway",
+      paint:{ "line-color": p.waterOutline, "line-width": 1.2 } },
+    { id:"road-casing", type:"line", source:"omt", "source-layer":"transportation",
+      filter: roadFilter,
+      layout:{ "line-cap":"round", "line-join":"round" },
+      paint:{ "line-color": roadColor(p, "casing"), "line-width": caseWidth } },
+    { id:"road-fill", type:"line", source:"omt", "source-layer":"transportation",
+      filter: roadFilter,
+      layout:{ "line-cap":"round", "line-join":"round" },
+      paint:{ "line-color": roadColor(p, "fill"), "line-width": fillWidth } },
+    { id:"building-3d", type:"fill-extrusion", source:"omt", "source-layer":"building", minzoom:14,
+      paint:{
+        "fill-extrusion-color": bldgColor(p, false),
+        "fill-extrusion-height": bldgH,
+        "fill-extrusion-base": bldgB,
+        "fill-extrusion-opacity": 1,
+        "fill-extrusion-vertical-gradient": true } },
+    { id:"building-roof", type:"fill-extrusion", source:"omt", "source-layer":"building", minzoom:14,
+      paint:{
+        "fill-extrusion-color": bldgColor(p, true),
+        "fill-extrusion-height": ["+", bldgH, 0.5],
+        "fill-extrusion-base": bldgH,
+        "fill-extrusion-opacity": 1,
+        "fill-extrusion-vertical-gradient": false } },
+    { id:"road-name", type:"symbol", source:"omt", "source-layer":"transportation_name", minzoom:16,
+      layout:{ "symbol-placement":"line", "text-field":["coalesce",["get","name:ms"],["get","name"]], "text-font":["Noto Sans Regular"], "text-size":11 },
+      paint:{ "text-color": p.text, "text-halo-color": p.textHalo, "text-halo-width": 1.5 } },
+    { id:"place", type:"symbol", source:"omt", "source-layer":"poi", minzoom:16,
+      layout:{ "visibility":"none", "text-field":["coalesce",["get","name:ms"],["get","name"]], "text-font":["Noto Sans Regular"], "text-size":12 },
+      paint:{ "text-color": p.text, "text-halo-color": p.textHalo, "text-halo-width": 1.5 } }
+  ];
+}
+
+function applyPalette(p) {
+  map.setPaintProperty("bg", "background-color", p.bg);
+  map.setPaintProperty("land-campus", "fill-color", p.campus);
+  map.setPaintProperty("land-grass", "fill-color", p.grass);
+  map.setPaintProperty("land-pitch", "fill-color", p.grass);
+  map.setPaintProperty("park", "fill-color", p.grass);
+  map.setPaintProperty("land-woods", "fill-color", p.woods);
+  map.setPaintProperty("water", "fill-color", p.water);
+  map.setPaintProperty("water-outline", "line-color", p.waterOutline);
+  map.setPaintProperty("waterway", "line-color", p.waterOutline);
+  map.setPaintProperty("road-casing", "line-color", roadColor(p, "casing"));
+  map.setPaintProperty("road-fill", "line-color", roadColor(p, "fill"));
+  map.setPaintProperty("building-3d", "fill-extrusion-color", bldgColor(p, false));
+  map.setPaintProperty("building-roof", "fill-extrusion-color", bldgColor(p, true));
+  map.setPaintProperty("road-name", "text-color", p.text);
+  map.setPaintProperty("road-name", "text-halo-color", p.textHalo);
+  map.setPaintProperty("place", "text-color", p.text);
+  map.setPaintProperty("place", "text-halo-color", p.textHalo);
+  if (map.getLayer("mask-fill")) map.setPaintProperty("mask-fill", "fill-color", p.bg);
+  if (map.getLayer("campus-outline")) map.setPaintProperty("campus-outline", "line-color", p.outline);
+  if (map.getLayer("building-dots")) map.setPaintProperty("building-dots", "circle-color", p.dot);
+  if (map.getLayer("building-labels")) {
+    map.setPaintProperty("building-labels", "text-color", p.label);
+    map.setPaintProperty("building-labels", "text-halo-color", p.labelHalo);
+  }
+  if (map.getLayer("selected-bldg")) map.setPaintProperty("selected-bldg", "fill-extrusion-color", p.selected);
+  document.body.classList.toggle("night", night);
+}
+
+var night = false;
+var style = {
+  version: 8,
+  glyphs: "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
+  sources: {
+    omt: { type: "vector", url: "https://tiles.openfreemap.org/planet" }
+  },
+  layers: makeLayers(palettes.day)
+};
+
+var mapOpts = {
+  container: "map", style: style,
+  center: [102.3205, 2.3142], zoom: 16.8, pitch: 60, bearing: -20,
+  minZoom: noLock ? 14 : 15.3, maxZoom: 20, maxPitch: 75,
+  attributionControl: false
+};
+if (!noLock) mapOpts.maxBounds = CAMPUS_BOUNDS;
+var map = new maplibregl.Map(mapOpts);
+map.addControl(new maplibregl.AttributionControl({ compact: true, customAttribution: "© OpenStreetMap contributors · OpenFreeMap" }), "bottom-left");
+map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), "top-right");
+function pointInRing(pt, ring) {
+  var inside = false, i, j, xi, yi, xj, yj;
+  for (i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    xi = ring[i][0]; yi = ring[i][1]; xj = ring[j][0]; yj = ring[j][1];
+    if (((yi > pt[1]) !== (yj > pt[1])) && (pt[0] < (xj - xi) * (pt[1] - yi) / ((yj - yi) || 1e-12) + xi)) inside = !inside;
+  }
+  return inside;
+}
+function pointInGeom(pt, geom) {
+  if (!geom) return false;
+  if (geom.type === "Polygon") return pointInRing(pt, geom.coordinates[0]);
+  if (geom.type === "MultiPolygon") {
+    for (var i = 0; i < geom.coordinates.length; i++) if (pointInRing(pt, geom.coordinates[i][0])) return true;
+  }
+  return false;
+}
+function buildingAtPoint(pt) {
+  var list = catalog();
+  for (var i = 0; i < list.length; i++) if (list[i].lon === pt[0] && list[i].lat === pt[1]) return list[i];
+  for (var k = 0; k < list.length; k++) {
+    if (Math.abs(list[k].lon - pt[0]) < 1e-5 && Math.abs(list[k].lat - pt[1]) < 1e-5) return list[k];
+  }
+  return null;
+}
+function buildingInGeom(geom) {
+  var list = catalog();
+  for (var i = 0; i < list.length; i++) if (pointInGeom([list[i].lon, list[i].lat], geom)) return list[i];
+  return null;
+}
+
+function renderCarousel(b) {
+  var imgs = b.images;
+  var h = "<div class=\"carousel\" data-count=\"" + imgs.length + "\">";
+  h += "<div class=\"carousel-frame\"><div class=\"carousel-track\">";
+  for (var i = 0; i < imgs.length; i++) {
+    var im = imgs[i];
+    h += "<div class=\"carousel-slide\">";
+    if (im.ref) h += "<span class=\"carousel-badge\">Rujukan</span>";
+    h += "<div class=\"carousel-skel\"></div>";
+    h += "<img alt=\"" + im.caption + "\" data-src=\"" + im.src + "\"" + (i === 0 ? " src=\"" + im.src + "\"" : " loading=\"lazy\"") + ">";
+    h += "</div>";
+  }
+  h += "</div>";
+  h += "<button type=\"button\" class=\"carousel-nav carousel-prev\" data-prev aria-label=\"Gambar sebelumnya\">‹</button>";
+  h += "<button type=\"button\" class=\"carousel-nav carousel-next\" data-next aria-label=\"Gambar seterusnya\">›</button>";
+  h += "</div><div class=\"carousel-meta\"><span class=\"carousel-count\"></span><p class=\"carousel-cap\"></p><div class=\"carousel-dots\">";
+  for (var d = 0; d < imgs.length; d++) h += "<button type=\"button\" class=\"carousel-dot\" data-dot=\"" + d + "\" aria-label=\"Gambar " + (d + 1) + "\"></button>";
+  h += "</div></div></div>";
+  return h;
+}
+function renderPopup(b) {
+  var h = "<h2 id=\"bcard-title\">" + b.name + "</h2>";
+  if (b.unnamed) h += "<p class=\"kod\">Nama belum ditetapkan</p>";
+  else if (b.short) h += "<p class=\"kod\">Kod: " + b.short + "</p>";
+  var photos = b.images && b.images.length;
+  h += "<div class=\"bgrid" + (photos ? " has-photos" : "") + "\"><div>";
+  h += "<h3>Maklumat Bangunan</h3><p>Maklumat terperinci akan dipaparkan di sini.</p>";
+  h += "<h3>Panel Solar</h3><p>Data panel solar akan ditambah kemudian.</p>";
+  h += "</div>";
+  h += photos ? renderCarousel(b) : "<div class=\"pic\">Gambar akan ditambah</div>";
+  h += "</div>";
+  return h;
+}
+
+function easeInOutCubic(t) {
+  return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+}
+
+var backdrop = document.getElementById("backdrop");
+var card = document.getElementById("bcard");
+var cardBody = document.getElementById("bcard-body");
+var closeBtn = document.querySelector(".bcard-x");
+var lightboxEl = document.getElementById("lightbox");
+var popupOpen = false, popupTimer = 0, selectedSrc = null, lastFocus = null, fitting = false;
+var carousel = { slides: [], i: 0, building: null };
+
+function preloadSlide(i) {
+  if (!carousel.building || !carousel.building.images || !carousel.building.images[i]) return;
+  var img = new Image();
+  img.src = carousel.building.images[i].src;
+}
+function goTo(i) {
+  try {
+    var n = carousel.slides.length;
+    if (!n) return;
+    carousel.i = (i + n) % n;
+    var track = card.querySelector(".carousel-track");
+    var cap = card.querySelector(".carousel-cap");
+    var count = card.querySelector(".carousel-count");
+    var dots = card.querySelectorAll(".carousel-dot");
+    if (reduceMotion && track) {
+      track.style.transform = "none";
+      for (var s = 0; s < carousel.slides.length; s++) carousel.slides[s].style.opacity = s === carousel.i ? "1" : "0";
+      track.style.position = "relative";
+      for (var t = 0; t < carousel.slides.length; t++) {
+        carousel.slides[t].style.position = t === carousel.i ? "relative" : "absolute";
+        carousel.slides[t].style.inset = "0";
+      }
+    } else if (track) {
+      track.style.transform = "translateX(-" + (carousel.i * 100) + "%)";
+    }
+    var im = carousel.building.images[carousel.i];
+    if (cap) cap.textContent = im.caption;
+    if (count) count.textContent = (carousel.i + 1) + " / " + n;
+    for (var d = 0; d < dots.length; d++) dots[d].classList.toggle("on", d === carousel.i);
+    var slide = carousel.slides[carousel.i];
+    var imgEl = slide && slide.querySelector("img");
+    if (imgEl && !imgEl.getAttribute("src")) imgEl.src = imgEl.getAttribute("data-src");
+    preloadSlide((carousel.i + 1) % n);
+    if (lightboxEl.classList.contains("show")) {
+      var lbImg = lightboxEl.querySelector("img");
+      lbImg.src = im.src;
+      lbImg.alt = im.caption;
+    }
+  } catch (e) {
+    console.warn("carousel slide skipped", e);
+  }
+}
+function bindCarousel(b) {
+  try {
+    carousel.building = b;
+    carousel.slides = Array.prototype.slice.call(card.querySelectorAll(".carousel-slide"));
+    carousel.i = 0;
+    if (!carousel.slides.length) return;
+    var root = card.querySelector(".carousel");
+    var frame = card.querySelector(".carousel-frame");
+    if (root) {
+      root.onclick = function (e) {
+        var prev = e.target.closest("[data-prev]");
+        var next = e.target.closest("[data-next]");
+        var dot = e.target.closest("[data-dot]");
+        var img = e.target.closest(".carousel-slide img");
+        if (prev || next || dot || img) e.stopPropagation();
+        if (prev) { e.preventDefault(); goTo(carousel.i - 1); return; }
+        if (next) { e.preventDefault(); goTo(carousel.i + 1); return; }
+        if (dot) { e.preventDefault(); goTo(Number(dot.getAttribute("data-dot"))); return; }
+        if (img) openLightbox();
+      };
+    }
+    carousel.slides.forEach(function (slide) {
+      var img = slide.querySelector("img");
+      var skel = slide.querySelector(".carousel-skel");
+      if (!img) return;
+      img.onload = function () { if (skel) skel.remove(); };
+      img.onerror = function () {
+        if (skel) skel.remove();
+        img.style.display = "none";
+        var err = document.createElement("div");
+        err.className = "carousel-err";
+        err.textContent = "Gambar tidak dapat dimuatkan";
+        slide.appendChild(err);
+      };
+      if (img.complete && img.naturalWidth) img.onload();
+    });
+    var startX = 0, startY = 0, tracking = false, captured = false;
+    if (frame) {
+      frame.onpointerdown = function (e) {
+        if (e.target.closest("button")) return;
+        if (e.pointerType === "mouse" && e.button !== 0) return;
+        startX = e.clientX; startY = e.clientY; tracking = true; captured = false;
+      };
+      frame.onpointermove = function (e) {
+        if (!tracking || captured) return;
+        if (Math.abs(e.clientX - startX) < 8) return;
+        captured = true;
+        try { frame.setPointerCapture(e.pointerId); } catch (err) {}
+      };
+      frame.onpointerup = function (e) {
+        if (!tracking) return;
+        tracking = false;
+        var dx = e.clientX - startX, dy = e.clientY - startY;
+        if (captured && Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) goTo(carousel.i + (dx < 0 ? 1 : -1));
+        captured = false;
+      };
+      frame.onpointercancel = function () { tracking = false; captured = false; };
+    }
+    goTo(0);
+  } catch (e) {
+    console.warn("carousel skipped", e);
+  }
+}
+function openLightbox() {
+  if (!carousel.building || !carousel.building.images) return;
+  var im = carousel.building.images[carousel.i];
+  var lbImg = lightboxEl.querySelector("img");
+  lbImg.src = im.src;
+  lbImg.alt = im.caption;
+  lightboxEl.hidden = false;
+  lightboxEl.classList.add("show");
+}
+function closeLightbox() {
+  lightboxEl.classList.remove("show");
+  lightboxEl.hidden = true;
+}
+
+function clearSelected() {
+  if (selectedSrc) selectedSrc.setData({ type: "FeatureCollection", features: [] });
+}
+function setSelected(feat) {
+  if (!selectedSrc || !feat || !feat.geometry) return;
+  selectedSrc.setData({ type: "Feature", geometry: feat.geometry, properties: feat.properties || {} });
+}
+function trapFocus(e) {
+  if (!popupOpen || e.key !== "Tab") return;
+  var focusable = card.querySelectorAll("button, [href], input, select, textarea, [tabindex]:not([tabindex='-1'])");
+  if (!focusable.length) return;
+  var first = focusable[0], last = focusable[focusable.length - 1];
+  if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+  else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+}
+function fadeSelected() {
+  if (!map.getLayer("selected-bldg")) { clearSelected(); return; }
+  map.setPaintProperty("selected-bldg", "fill-extrusion-opacity-transition", { duration: 400 });
+  map.setPaintProperty("selected-bldg", "fill-extrusion-opacity", 0);
+  setTimeout(function () {
+    clearSelected();
+    if (map.getLayer("selected-bldg")) map.setPaintProperty("selected-bldg", "fill-extrusion-opacity", 0.95);
+  }, 420);
+}
+function recentreCampus() {
+  var pad = { top: 70, bottom: 70, left: 70, right: 70 };
+  var target = map.cameraForBounds(CAMPUS_BOUNDS, { padding: pad, bearing: 0, pitch: 0 });
+  var minZ = map.getMinZoom();
+  var zoom = Math.max(target.zoom, minZ);
+  var center = target.center;
+  if (reduceMotion) {
+    map.jumpTo({ center: center, zoom: zoom, pitch: 0, bearing: 0 });
+    tilted = false;
+    btn.textContent = "3D";
+    return;
+  }
+  fitting = true;
+  map.flyTo({
+    center: center,
+    zoom: zoom,
+    pitch: 0,
+    bearing: 0,
+    duration: CLOSE_FLY_MS,
+    curve: 1.5,
+    easing: easeInOutCubic,
+    essential: true
+  });
+}
+function closePopup() {
+  if (!popupOpen) return;
+  popupOpen = false;
+  closeLightbox();
+  fadeSelected();
+  backdrop.classList.add("closing");
+  backdrop.classList.remove("open");
+  card.setAttribute("aria-hidden", "true");
+  document.removeEventListener("keydown", trapFocus);
+  map.stop();
+  recentreCampus();
+  clearTimeout(popupTimer);
+  popupTimer = setTimeout(function () {
+    backdrop.classList.remove("show", "closing");
+    if (lastFocus && lastFocus.focus) lastFocus.focus();
+    else map.getCanvas().focus();
+  }, 200);
+}
+function openPopup(b, feat, lngLat) {
+  lastFocus = document.activeElement;
+  cardBody.innerHTML = renderPopup(b);
+  backdrop.classList.add("show");
+  backdrop.classList.remove("closing");
+  card.setAttribute("aria-hidden", "false");
+  popupOpen = true;
+  requestAnimationFrame(function () { backdrop.classList.add("open"); });
+  setSelected(feat);
+  if (b.images && b.images.length) bindCarousel(b);
+  closeBtn.focus();
+  document.addEventListener("keydown", trapFocus);
+  if (lngLat) {
+    if (reduceMotion) map.jumpTo({ center: lngLat, pitch: map.getPitch(), bearing: map.getBearing() });
+    else map.easeTo({ center: lngLat, duration: 500, pitch: map.getPitch(), bearing: map.getBearing() });
+  }
+}
+
+map.on("load", function () {
+  map.getCanvas().tabIndex = 0;
+  map.setLight({ anchor: "viewport", color: "#ffffff", intensity: 0.4, position: [1.4, 210, 45] });
+  if (!noLock) {
+    try {
+      map.setMaxBounds(CAMPUS_BOUNDS);
+      map.addSource("mask", { type: "geojson", data: maskData });
+      map.addSource("campus-line", { type: "geojson", data: outlineData });
+      var pLock = night ? palettes.night : palettes.day;
+      map.addLayer({
+        id: "mask-fill", type: "fill", source: "mask",
+        paint: { "fill-color": pLock.bg, "fill-opacity": 0.85, "fill-antialias": true }
+      }, "road-name");
+      map.addLayer({
+        id: "campus-outline", type: "line", source: "campus-line",
+        paint: { "line-color": pLock.outline, "line-width": 2, "line-opacity": 0.8 }
+      }, "road-name");
+    } catch (e) {
+      console.warn("campus lock skipped", e);
+    }
+  }
+  try {
+    var p = night ? palettes.night : palettes.day;
+    map.addSource("building-labels", { type: "geojson", data: labelData });
+    map.addSource("selected", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+    selectedSrc = map.getSource("selected");
+    map.addLayer({
+      id: "selected-bldg", type: "fill-extrusion", source: "selected",
+      paint: {
+        "fill-extrusion-color": p.selected,
+        "fill-extrusion-height": bldgH,
+        "fill-extrusion-base": bldgB,
+        "fill-extrusion-opacity": 0.95
+      }
+    });
+    map.addLayer({
+      id: "building-dots", type: "circle", source: "building-labels",
+      paint: {
+        "circle-radius": ["interpolate", ["linear"], ["zoom"], 15, 3, 19, 5],
+        "circle-color": p.dot,
+        "circle-stroke-width": 1.5,
+        "circle-stroke-color": "#ffffff"
+      }
+    });
+    map.addLayer({
+      id: "building-labels", type: "symbol", source: "building-labels", minzoom: 0,
+      layout: {
+        "text-field": ["step", ["zoom"], ["get", "short"], 16.8, ["get", "name"]],
+        "text-font": ["Noto Sans Bold"],
+        "text-size": ["interpolate", ["linear"], ["zoom"], 15, 10, 19, 14],
+        "text-max-width": 8,
+        "text-anchor": "bottom",
+        "text-offset": [0, -0.3],
+        "text-pitch-alignment": "viewport",
+        "text-rotation-alignment": "viewport",
+        "text-allow-overlap": true,
+        "text-ignore-placement": true,
+        "symbol-sort-key": ["-", ["get", "rank"]]
+      },
+      paint: {
+        "text-color": p.label,
+        "text-halo-color": p.labelHalo,
+        "text-halo-width": 2
+      }
+    });
+  } catch (e) {
+    console.warn("building labels skipped", e);
+  }
+});
+
+map.on("click", function (e) {
+  try {
+    if (popupOpen) return;
+    var hit = map.queryRenderedFeatures(e.point, { layers: ["building-labels", "building-dots", "building-3d", "building-roof"] });
+    if (!hit.length) return;
+    var feat = hit[0];
+    var b = null;
+    if (feat.layer && (feat.layer.id === "building-labels" || feat.layer.id === "building-dots")) {
+      b = buildingAtPoint(feat.geometry.coordinates) || BUILDINGS.filter(function (x) { return x.id === feat.properties.id; })[0];
+    }
+    if (!b) b = buildingInGeom(feat.geometry);
+    if (!b && !CLICKABLE_FACULTY_ONLY) {
+      var osmName = feat.properties && (feat.properties["name:ms"] || feat.properties.name);
+      b = osmName
+        ? { name: osmName, short: "", lon: e.lngLat.lng, lat: e.lngLat.lat }
+        : { name: "Bangunan", short: "", unnamed: true, lon: e.lngLat.lng, lat: e.lngLat.lat };
+    }
+    if (!b) return;
+    var poly = hit.filter(function (f) { return f.layer.id === "building-3d" || f.layer.id === "building-roof"; })[0];
+    openPopup(b, poly || feat, [b.lon || e.lngLat.lng, b.lat || e.lngLat.lat]);
+  } catch (err) {
+    console.warn("building click skipped", err);
+  }
+});
+function hoverFaculty(e) {
+  try {
+    if (!CLICKABLE_FACULTY_ONLY) { map.getCanvas().style.cursor = "pointer"; return; }
+    if (e.features && e.features[0] && (e.features[0].layer.id === "building-labels" || e.features[0].layer.id === "building-dots")) {
+      map.getCanvas().style.cursor = "pointer";
+      return;
+    }
+    var hits = map.queryRenderedFeatures(e.point, { layers: ["building-3d", "building-roof"] });
+    var ok = false;
+    for (var i = 0; i < hits.length; i++) if (buildingInGeom(hits[i].geometry)) { ok = true; break; }
+    map.getCanvas().style.cursor = ok ? "pointer" : "";
+  } catch (err) {}
+}
+["building-3d", "building-roof", "building-labels", "building-dots"].forEach(function (id) {
+  map.on("mousemove", id, hoverFaculty);
+  map.on("mouseleave", id, function () { map.getCanvas().style.cursor = ""; });
+});
+closeBtn.onclick = function (e) { e.stopPropagation(); closePopup(); };
+card.onclick = function (e) { e.stopPropagation(); };
+backdrop.onclick = function () { closePopup(); };
+document.addEventListener("keydown", function (e) {
+  if (e.key === "Escape") {
+    if (lightboxEl.classList.contains("show")) { e.preventDefault(); closeLightbox(); return; }
+    closePopup();
+    return;
+  }
+  if (!popupOpen || !carousel.slides.length) return;
+  if (e.key === "ArrowLeft") { e.preventDefault(); goTo(carousel.i - 1); }
+  if (e.key === "ArrowRight") { e.preventDefault(); goTo(carousel.i + 1); }
+});
+lightboxEl.querySelector(".lb-x").onclick = function (e) { e.stopPropagation(); closeLightbox(); };
+lightboxEl.querySelector(".lb-prev").onclick = function (e) { e.stopPropagation(); goTo(carousel.i - 1); };
+lightboxEl.querySelector(".lb-next").onclick = function (e) { e.stopPropagation(); goTo(carousel.i + 1); };
+lightboxEl.onclick = function () { closeLightbox(); };
+lightboxEl.querySelector("img").onclick = function (e) { e.stopPropagation(); };
+["mousedown", "touchstart", "wheel", "dragstart"].forEach(function (ev) {
+  map.on(ev, function (e) {
+    if (fitting && e.originalEvent) { fitting = false; map.stop(); }
+  });
+});
+map.on("moveend", function () {
+  if (fitting) {
+    fitting = false;
+    tilted = false;
+    btn.textContent = "3D";
+  }
+});
+
+var tilted = true, btn = document.getElementById("tilt");
+btn.onclick = function () {
+  tilted = !tilted;
+  map.easeTo({ pitch: tilted ? 60 : 0, bearing: tilted ? -20 : 0, duration: 700 });
+  btn.textContent = tilted ? "2D" : "3D";
+};
+var tb = document.getElementById("theme");
+tb.onclick = function () {
+  night = !night;
+  applyPalette(night ? palettes.night : palettes.day);
+  document.body.style.background = night ? palettes.night.bg : palettes.day.bg;
+  tb.textContent = night ? "🌙" : "☀";
+};
+
+if (/\bdebug\b/.test(location.search)) {
+  var dbg = document.createElement("div");
+  dbg.id = "debug";
+  dbg.className = "chip";
+  document.body.appendChild(dbg);
+  function fmt(lng, lat) {
+    return Number(lng).toFixed(6) + ", " + Number(lat).toFixed(6);
+  }
+  function showCentre() {
+    var c = map.getCenter();
+    dbg.textContent = "pusat " + fmt(c.lng, c.lat) + " z" + map.getZoom().toFixed(2);
+  }
+  map.on("move", showCentre);
+  map.on("click", function (e) {
+    var t = fmt(e.lngLat.lng, e.lngLat.lat);
+    console.log("tap", [e.lngLat.lng, e.lngLat.lat]);
+    dbg.textContent = "tap " + t;
+  });
+  showCentre();
+}
+/* ===== Sidebar: Tentang + Kuiz ===== */
+(function () {
+  /* Edit soalan kuiz di sini. answer = indeks pilihan yang betul (bermula dari 0). */
+  var QUESTIONS = [
+    { q: "Apakah yang dilakukan oleh panel solar fotovolta (PV)?", opts: ["Menukar cahaya matahari kepada elektrik", "Memanaskan air secara terus", "Menyimpan haba untuk waktu malam", "Menyejukkan bangunan"], answer: 0, exp: "Sel fotovolta menukar cahaya matahari terus kepada elektrik arus terus (DC)." },
+    { q: "Peranti manakah menukar elektrik DC daripada panel kepada AC untuk kegunaan bangunan?", opts: ["Penukar (inverter)", "Perintang", "Fius", "Kapasitor"], answer: 0, exp: "Inverter menukar arus terus (DC) daripada panel kepada arus ulang-alik (AC)." },
+    { q: "Unit manakah lazim digunakan untuk kapasiti kuasa puncak sistem solar?", opts: ["kWp (kilowatt puncak)", "Kelvin", "Pascal", "Ohm"], answer: 0, exp: "kWp ialah kuasa maksimum sistem dalam keadaan ujian piawai." },
+    { q: "Manakah yang paling mengurangkan output panel solar?", opts: ["Bayang dan kotoran pada permukaan panel", "Siang yang cerah", "Angin yang perlahan", "Suhu malam yang sejuk"], answer: 0, exp: "Bayang walaupun separa dan habuk boleh menurunkan output dengan ketara, jadi panel perlu dibersihkan dan diletakkan jauh daripada bayang." },
+    { q: "Malaysia terletak berhampiran khatulistiwa. Kecondongan panel yang sesuai ialah…", opts: ["Rendah, hampir mendatar", "Hampir menegak (90°)", "Menghadap ke bawah", "Tidak penting langsung, panel boleh diletakkan mana-mana"], answer: 0, exp: "Matahari berada hampir di atas kepala sepanjang tahun, jadi kecondongan kecil biasanya memberi hasil terbaik. Kecondongan juga membantu hujan membersihkan panel." },
+    { q: "Apakah kepanjangan FTMK, salah satu fakulti pada peta ini?", opts: ["Fakulti Teknologi Maklumat dan Komunikasi", "Fakulti Teknologi Mekanikal dan Kejuruteraan", "Fakulti Teknik Maklumat dan Kimia", "Fakulti Teknologi Media dan Komunikasi"], answer: 0, exp: "FTMK ialah Fakulti Teknologi Maklumat dan Komunikasi." },
+    { q: "Fakulti manakah yang dikenali dengan kod FTKEK?", opts: ["Fakulti Teknologi dan Kejuruteraan Elektronik dan Komputer", "Fakulti Teknologi dan Kejuruteraan Elektrik dan Kuasa", "Fakulti Teknologi Kimia dan Kejuruteraan Kos", "Fakulti Teknologi dan Kejuruteraan Kenderaan dan Kapal"], answer: 0, exp: "FTKEK ialah Fakulti Teknologi dan Kejuruteraan Elektronik dan Komputer." },
+    { q: "Pada tahun berapakah UTeM memenangi Anugerah Hijau Melaka?", opts: ["2024", "2022", "2023", "2025"], answer: 0, exp: "UTeM memenangi Anugerah Hijau Melaka pada tahun 2024." },
+    { q: "Berapakah pengurangan tenaga yang dicapai?", opts: ["17.8% hingga 19.3%", "5.2% hingga 8.1%", "30.5% hingga 35.0%", "50.0% hingga 60.0%"], answer: 0, exp: "Pengurangan penggunaan tenaga yang dicapai ialah antara 17.8% hingga 19.3%." }
+  ];
+
+  var sidebar = document.getElementById("sidebar");
+  var aboutBtn = document.getElementById("sb-about-btn");
+  var quizBtn = document.getElementById("sb-quiz-btn");
+  var closeX = document.getElementById("sb-close");
+  var tabs = { about: document.getElementById("tab-about"), quiz: document.getElementById("tab-quiz") };
+  var panes = { about: document.getElementById("pane-about"), quiz: document.getElementById("pane-quiz") };
+  var launchers = { about: aboutBtn, quiz: quizBtn };
+  var sbOpen = false, current = "about", sbLastFocus = null;
+
+  /* Statistik tab Tentang dikira daripada data BUILDINGS */
+  try {
+    var fac = BUILDINGS.filter(function (b) { return b.isFaculty; });
+    var withPics = fac.filter(function (b) { return b.images && b.images.length; });
+    var total = withPics.reduce(function (n, b) { return n + b.images.filter(function (i) { return !i.ref; }).length; }, 0);
+    [["st-fac", fac.length], ["st-pic", withPics.length], ["st-img", total]].forEach(function (p) {
+      var el = document.getElementById(p[0]);
+      el.textContent = p[1];
+      el.setAttribute("data-to", p[1]);
+    });
+    document.getElementById("ab-chips").innerHTML = fac.map(function (b) {
+      var has = b.images && b.images.length;
+      return "<span class=\"ab-chip" + (has ? " pic" : "") + "\">" + (has ? "📷 " : "") + esc(b.short) + "</span>";
+    }).join("");
+  } catch (e) {}
+
+  /* Animasi halaman Tentang: bar tumbuh, nombor mengira naik, bintang muncul */
+  var aboutEl = document.getElementById("pane-about");
+  function countUp(el) {
+    var to = parseFloat(el.getAttribute("data-to"));
+    if (isNaN(to)) return;
+    var dec = Number(el.getAttribute("data-dec") || 0), suf = el.getAttribute("data-suf") || "", comma = el.hasAttribute("data-comma");
+    function fmt(v) {
+      var t = v.toFixed(dec);
+      if (comma) { var parts = t.split("."); parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ","); t = parts.join("."); }
+      return t + suf;
+    }
+    if (reduceMotion) { el.textContent = fmt(to); return; }
+    var t0 = null, dur = 1100;
+    function step(ts) {
+      if (t0 === null) t0 = ts;
+      var k = Math.min((ts - t0) / dur, 1), e = 1 - Math.pow(1 - k, 3);
+      el.textContent = fmt(to * e);
+      if (k < 1) requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  }
+  function animateAbout() {
+    aboutEl.classList.remove("go");
+    void aboutEl.offsetWidth;
+    aboutEl.classList.add("go");
+    var nums = aboutEl.querySelectorAll(".ab-num");
+    for (var n = 0; n < nums.length; n++) countUp(nums[n]);
+  }
+
+  function showTab(name) {
+    current = name;
+    ["about", "quiz"].forEach(function (k) {
+      var on = k === name;
+      tabs[k].setAttribute("aria-selected", on ? "true" : "false");
+      tabs[k].tabIndex = on ? 0 : -1;
+      panes[k].hidden = !on;
+      launchers[k].classList.toggle("on", on && sbOpen);
+    });
+    sidebar.querySelector(".sb-body").scrollTop = 0;
+    if (name === "about" && sbOpen) animateAbout();
+  }
+  function openSidebar(name) {
+    if (typeof popupOpen !== "undefined" && popupOpen && typeof closePopup === "function") closePopup();
+    if (!sbOpen) sbLastFocus = document.activeElement;
+    sbOpen = true;
+    sidebar.classList.add("open");
+    sidebar.setAttribute("aria-hidden", "false");
+    showTab(name);
+    setTimeout(function () { tabs[name].focus(); }, 50);
+  }
+  function closeSidebar() {
+    if (!sbOpen) return;
+    sbOpen = false;
+    sidebar.classList.remove("open");
+    sidebar.setAttribute("aria-hidden", "true");
+    launchers.about.classList.remove("on");
+    launchers.quiz.classList.remove("on");
+    if (sbLastFocus && sbLastFocus.focus) sbLastFocus.focus();
+  }
+  function toggleFrom(name) {
+    if (sbOpen && current === name) closeSidebar(); else openSidebar(name);
+  }
+  aboutBtn.onclick = function () { toggleFrom("about"); };
+  quizBtn.onclick = function () { toggleFrom("quiz"); };
+  closeX.onclick = closeSidebar;
+  tabs.about.onclick = function () { showTab("about"); };
+  tabs.quiz.onclick = function () { showTab("quiz"); };
+  [tabs.about, tabs.quiz].forEach(function (t) {
+    t.addEventListener("keydown", function (e) {
+      if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+        e.preventDefault();
+        var n = current === "about" ? "quiz" : "about";
+        showTab(n); tabs[n].focus();
+      }
+    });
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "Escape" || !sbOpen) return;
+    if (typeof popupOpen !== "undefined" && popupOpen) return;
+    if (lightboxEl && lightboxEl.classList.contains("show")) return;
+    closeSidebar();
+  });
+
+  /* ----- Kuiz ----- */
+  var quizEl = document.getElementById("quiz");
+  function shuffle(a) {
+    a = a.slice();
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+  function range(n) { var r = []; for (var i = 0; i < n; i++) r.push(i); return r; }
+  function newRun() { return { i: 0, score: 0, answered: false, order: shuffle(range(QUESTIONS.length)) }; }
+  var st = newRun();
+
+  function esc(s) { var d = document.createElement("div"); d.textContent = s; return d.innerHTML; }
+
+  function renderQuestion() {
+    var q = QUESTIONS[st.order[st.i]];
+    var h = "<div class=\"qz-top\"><span>Soalan " + (st.i + 1) + " / " + QUESTIONS.length + "</span><span>Skor: " + st.score + "</span></div>";
+    h += "<div class=\"qz-bar\"><i style=\"width:" + (st.i / QUESTIONS.length * 100) + "%\"></i></div>";
+    h += "<p class=\"qz-q\">" + esc(q.q) + "</p><div class=\"qz-opts\">";
+    shuffle(range(q.opts.length)).forEach(function (k) { h += "<button type=\"button\" class=\"qz-opt\" data-k=\"" + k + "\">" + esc(q.opts[k]) + "</button>"; });
+    h += "</div><div id=\"qz-fb\" aria-live=\"polite\"></div>";
+    quizEl.innerHTML = h;
+    st.answered = false;
+  }
+  function renderResult() {
+    var pct = Math.round(st.score / QUESTIONS.length * 100);
+    var msg = pct === 100 ? "Cemerlang! Anda tahu banyak tentang solar." : pct >= 60 ? "Bagus! Cuba lagi untuk skor penuh." : "Jangan risau, cuba lagi dan terokai peta untuk belajar lebih lanjut.";
+    quizEl.innerHTML = "<h2>Kuiz selesai</h2><div class=\"qz-score\">" + st.score + " / " + QUESTIONS.length + "</div><p>" + msg + "</p><button type=\"button\" class=\"qz-btn\" id=\"qz-again\">Main semula</button>";
+    document.getElementById("qz-again").onclick = function () { st = newRun(); renderQuestion(); };
+  }
+  quizEl.addEventListener("click", function (e) {
+    var opt = e.target.closest(".qz-opt");
+    if (!opt || st.answered) return;
+    st.answered = true;
+    var q = QUESTIONS[st.order[st.i]], k = Number(opt.getAttribute("data-k"));
+    var all = quizEl.querySelectorAll(".qz-opt");
+    for (var n = 0; n < all.length; n++) {
+      all[n].disabled = true;
+      if (Number(all[n].getAttribute("data-k")) === q.answer) all[n].classList.add("ok");
+    }
+    if (k === q.answer) st.score++; else opt.classList.add("bad");
+    var last = st.i === QUESTIONS.length - 1;
+    var fb = document.getElementById("qz-fb");
+    fb.innerHTML = "<div class=\"qz-exp\"><b>" + (k === q.answer ? "Betul! " : "Belum tepat. ") + "</b>" + esc(q.exp) + "</div><button type=\"button\" class=\"qz-btn\" id=\"qz-next\">" + (last ? "Lihat keputusan" : "Soalan seterusnya") + "</button>";
+    var nx = document.getElementById("qz-next");
+    nx.onclick = function () { st.i++; if (st.i >= QUESTIONS.length) renderResult(); else renderQuestion(); };
+    nx.focus();
+  });
+  renderQuestion();
+})();
+</script>
+</body>
+</html>
