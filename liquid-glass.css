@@ -1,346 +1,404 @@
 /*
  * liquid-glass.css — UTeM SunGrid
- * iOS 26 "Liquid Glass" design language overlay
- * Applies on top of the original styles in index.html <style>.
- * To revert: remove the <link> to this file. See REVERT.md.
+ * iOS 26 "Liquid Glass" UI — v2 (corrected pass)
+ * Loads after the inline <style> in index.html.
+ * Revert: remove the <link> tag. See REVERT.md.
+ *
+ * STACKING RULE (critical for backdrop-filter):
+ *   The map canvas is z-index 0.
+ *   Overlay elements (chips, sidebar, modal) are z-index 2-4.
+ *   NO ancestor of a glass surface may have transform, filter, opacity<1,
+ *   or will-change — this would isolate the stacking context and prevent
+ *   backdrop-filter from sampling the map.
+ *   The .backdrop overlay uses a plain rgba scrim (NO backdrop-filter)
+ *   so the .bcard inside can still blur through to the map.
  */
 
 /* ============================================================
    1. DESIGN TOKENS
    ============================================================ */
 :root {
-  /* Glass backgrounds */
-  --glass-bg-light:   rgba(255, 255, 255, 0.52);
-  --glass-bg-dark:    rgba(18, 28, 42, 0.62);
-  --glass-bg-mid:     rgba(255, 255, 255, 0.18);
+  /* --- Glass surface backgrounds --- */
+  /* Light: white-tinted frost — bright enough to contrast the pale map */
+  --glass-bg-light:   rgba(248, 250, 252, 0.72);
+  /* Dark: deep navy tint */
+  --glass-bg-dark:    rgba(16, 22, 36, 0.58);
 
-  /* Blur + saturation */
-  --glass-blur:       blur(22px) saturate(190%);
+  /* --- Blur recipe --- */
+  --glass-blur: blur(24px) saturate(180%) brightness(1.04);
 
-  /* Borders */
-  --glass-border-light: 1px solid rgba(255, 255, 255, 0.55);
-  --glass-border-dark:  1px solid rgba(255, 255, 255, 0.14);
+  /* --- Borders --- */
+  --glass-border-light: 1px solid rgba(255, 255, 255, 0.78);
+  --glass-border-dark:  1px solid rgba(255, 255, 255, 0.16);
 
-  /* Inner specular highlight (top edge) */
-  --glass-inset-light:  inset 0 1px 0 rgba(255, 255, 255, 0.70),
-                        inset 0 -1px 0 rgba(255, 255, 255, 0.10);
-  --glass-inset-dark:   inset 0 1px 0 rgba(255, 255, 255, 0.28),
-                        inset 0 -1px 0 rgba(0, 0, 0, 0.18);
+  /* --- Specular / depth shadows --- */
+  /* Top-edge highlight + faint bottom rim */
+  --glass-inset-light:
+    inset 0  1px 0   rgba(255, 255, 255, 0.90),
+    inset 0 -1px 0   rgba(0,   0,   0,   0.06);
+  --glass-inset-dark:
+    inset 0  1px 0   rgba(255, 255, 255, 0.30),
+    inset 0 -1px 0   rgba(0,   0,   0,   0.25);
 
-  /* Outer shadows */
-  --glass-shadow-light: 0 8px 32px rgba(0, 0, 0, 0.18), 0 2px 8px rgba(0, 0, 0, 0.10);
-  --glass-shadow-dark:  0 8px 32px rgba(0, 0, 0, 0.55), 0 2px 8px rgba(0, 0, 0, 0.30);
+  /* Outer shadow — gives lift above the map */
+  --glass-shadow-light:
+    0 0 0 0.5px rgba(0, 0, 0, 0.09),
+    0 4px  12px rgba(20, 40, 30, 0.14),
+    0 12px 32px rgba(20, 40, 30, 0.10);
+  --glass-shadow-dark:
+    0 4px  12px rgba(0, 0, 0, 0.45),
+    0 16px 40px rgba(0, 0, 0, 0.35);
 
-  /* Radii */
+  /* --- Radii --- */
   --r-sheet:  28px;
   --r-card:   22px;
   --r-tile:   20px;
   --r-btn:    16px;
   --r-pill:   999px;
 
-  /* Green accent (day) */
-  --accent:        #1f6f4a;
-  --accent-glow:   rgba(31, 111, 74, 0.35);
-  --accent-soft:   rgba(31, 111, 74, 0.14);
+  /* --- Accent colours (light mode) --- */
+  --accent:        #0f7a47;
+  --accent-glow:   rgba(15, 122, 71, 0.30);
+  --accent-soft:   rgba(15, 122, 71, 0.12);
 
-  /* Typography */
-  --font-system: -apple-system, "SF Pro Display", "SF Pro Text", system-ui, "Inter", ui-sans-serif, sans-serif;
+  /* --- Typography --- */
+  --font-system:
+    -apple-system, "SF Pro Display", "SF Pro Text",
+    system-ui, "Inter", ui-sans-serif, sans-serif;
 
-  /* Motion */
-  --spring:    cubic-bezier(0.32, 0.72, 0, 1);
-  --spring-out: cubic-bezier(0.3, 0, 0.7, 1);
+  /* --- Motion --- */
+  --spring:     cubic-bezier(0.32, 0.72, 0, 1);
+  --spring-out: cubic-bezier(0.3,  0,    0.7, 1);
 
-  /* Dividers */
-  --divider-light: rgba(0, 0, 0, 0.08);
-  --divider-dark:  rgba(255, 255, 255, 0.12);
+  /* --- Dividers --- */
+  --divider-light: rgba(0,   0,   0,   0.09);
+  --divider-dark:  rgba(255, 255, 255, 0.11);
 
-  /* Active tokens (light mode defaults) */
-  --g-bg:     var(--glass-bg-light);
-  --g-border: var(--glass-border-light);
-  --g-inset:  var(--glass-inset-light);
-  --g-shadow: var(--glass-shadow-light);
-  --g-text:   #12261c;
-  --g-text2:  rgba(18, 38, 28, 0.65);
-  --g-accent: #1f6f4a;
-  --g-accent-label: #fff;
-  --g-divider: var(--divider-light);
+  /* --- Active semantic tokens (light defaults) --- */
+  --g-bg:           var(--glass-bg-light);
+  --g-border:       var(--glass-border-light);
+  --g-inset:        var(--glass-inset-light);
+  --g-shadow:       var(--glass-shadow-light);
+  --g-text:         #0b1b14;
+  --g-text2:        rgba(11, 27, 20, 0.58);
+  --g-accent:       #0f7a47;
+  --g-accent-label: #ffffff;
+  --g-divider:      var(--divider-light);
 }
 
 /* Night-mode token swap */
 body.night {
-  --g-bg:     var(--glass-bg-dark);
-  --g-border: var(--glass-border-dark);
-  --g-inset:  var(--glass-inset-dark);
-  --g-shadow: var(--glass-shadow-dark);
-  --g-text:   #e8eef6;
-  --g-text2:  rgba(232, 238, 246, 0.60);
-  --g-accent: #5fd29a;
-  --g-accent-label: #0f1722;
-  --g-divider: var(--divider-dark);
+  --g-bg:           var(--glass-bg-dark);
+  --g-border:       var(--glass-border-dark);
+  --g-inset:        var(--glass-inset-dark);
+  --g-shadow:       var(--glass-shadow-dark);
+  --g-text:         #e8eef6;
+  --g-text2:        rgba(232, 238, 246, 0.58);
+  --g-accent:       #5fd29a;
+  --g-accent-label: #0a1a10;
+  --g-divider:      var(--divider-dark);
+  --accent:         #5fd29a;
+  --accent-glow:    rgba(95, 210, 154, 0.30);
+  --accent-soft:    rgba(95, 210, 154, 0.12);
 }
 
 /* ============================================================
-   2. BACKDROP-FILTER FALLBACK
+   2. NO-BACKDROP-FILTER FALLBACK
    ============================================================ */
 @supports not (backdrop-filter: blur(1px)) {
   :root {
-    --glass-bg-light: rgba(255, 255, 255, 0.90);
-    --glass-bg-dark:  rgba(15, 23, 34, 0.93);
-    --glass-bg-mid:   rgba(255, 255, 255, 0.78);
+    --glass-bg-light: rgba(246, 249, 252, 0.96);
+    --glass-bg-dark:  rgba(14,  20,  34,  0.96);
   }
 }
 
 /* ============================================================
-   3. GLOBAL RESETS for liquid-glass elements
+   3. GLOBAL
    ============================================================ */
-body {
-  font-family: var(--font-system);
-}
+body { font-family: var(--font-system); }
 
 /* ============================================================
-   4. SHARED GLASS MIXIN (applied via classes)
-   ============================================================ */
-.glass {
-  background:          var(--g-bg);
-  -webkit-backdrop-filter: var(--glass-blur);
-  backdrop-filter:     var(--glass-blur);
-  border:              var(--g-border);
-  box-shadow:          var(--g-inset), var(--g-shadow);
-  color:               var(--g-text);
-}
-
-/* ============================================================
-   5. TITLE CARD (#title)
+   4. TITLE CARD  (#title)
    ============================================================ */
 #title {
-  background:          var(--g-bg);
-  -webkit-backdrop-filter: var(--glass-blur);
-  backdrop-filter:     var(--glass-blur);
-  border:              var(--g-border);
-  box-shadow:          var(--g-inset), var(--g-shadow);
-  border-radius:       var(--r-card);
-  padding:             10px 16px 10px 16px;
-  color:               var(--g-text);
-  transition:          background 0.3s var(--spring), border 0.3s, box-shadow 0.3s;
-  /* Specular sheen via pseudo — gradient from top-left */
-  position:            fixed;
-  overflow:            hidden;
+  /* Position fix: safe-area aware, never clipped */
+  top:   max(16px, env(safe-area-inset-top,   0px)) !important;
+  left:  max(16px, env(safe-area-inset-left,  0px)) !important;
+
+  background:               var(--g-bg);
+  -webkit-backdrop-filter:  var(--glass-blur);
+  backdrop-filter:          var(--glass-blur);
+  border:                   var(--g-border);
+  box-shadow:               var(--g-inset), var(--g-shadow);
+  border-radius:            var(--r-card);
+  padding:                  10px 18px;
+  color:                    var(--g-text);
+  transition:               background 0.3s var(--spring),
+                            border     0.3s,
+                            box-shadow 0.3s;
+  overflow: hidden;
+  /* z-index already set to 2 by .chip — no change needed */
 }
+
+/* Specular sheen — absolute pseudo, clipped to card */
 #title::before {
   content:        "";
   position:       absolute;
   inset:          0;
   background:     linear-gradient(135deg,
-                    rgba(255,255,255,0.28) 0%,
-                    rgba(255,255,255,0.08) 40%,
-                    transparent 70%);
+                    rgba(255,255,255,0.55) 0%,
+                    rgba(255,255,255,0.12) 35%,
+                    transparent 55%);
   border-radius:  inherit;
   pointer-events: none;
+  /* z-index below text children */
+  z-index: 0;
 }
+/* Text above the sheen */
+#title > * { position: relative; z-index: 1; }
+
 #title b {
   display:        block;
-  font-family:    var(--font-system);
   font-size:      15px;
   font-weight:    700;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.025em;
   color:          var(--g-accent);
-  text-shadow:    0 0 18px var(--accent-glow);
-  position:       relative;
 }
 #title span {
-  font-family:    var(--font-system);
-  font-size:      11.5px;
-  font-weight:    500;
-  opacity:        0.75;
+  font-size:   11.5px;
+  font-weight: 500;
+  opacity:     0.72;
   letter-spacing: 0.01em;
-  position:       relative;
 }
 
 /* ============================================================
-   6. LEFT FLOATING BUTTONS (Tentang + Kuiz)
+   5. LEFT FLOATING BUTTONS (Tentang + Kuiz)
    ============================================================ */
+
+/* Stack under title: original CSS positions them with top offsets;
+   we just restyle appearance, leaving position/size alone. */
 .chip.sb-launch {
-  background:          var(--g-bg);
+  background:              var(--g-bg);
   -webkit-backdrop-filter: var(--glass-blur);
-  backdrop-filter:     var(--glass-blur);
-  border:              var(--g-border);
-  box-shadow:          var(--g-inset), var(--g-shadow);
-  border-radius:       var(--r-tile);
-  color:               var(--g-accent);
-  transition:          background 0.25s var(--spring),
-                       transform 0.18s var(--spring),
-                       box-shadow 0.25s var(--spring),
-                       border 0.25s;
-  position:            relative;
-  overflow:            hidden;
+  backdrop-filter:         var(--glass-blur);
+  border:                  var(--g-border);
+  box-shadow:              var(--g-inset), var(--g-shadow);
+  border-radius:           var(--r-tile);
+
+  /* Larger tap target */
+  width:  60px !important;
+  height: 60px !important;
+
+  color:  var(--g-accent);
+  transition:
+    background  0.22s var(--spring),
+    transform   0.16s var(--spring),
+    box-shadow  0.22s var(--spring),
+    border      0.22s;
+  position: relative;
+  overflow: hidden;
 }
 .chip.sb-launch::before {
   content:        "";
   position:       absolute;
   inset:          0;
   background:     linear-gradient(145deg,
-                    rgba(255,255,255,0.30) 0%,
-                    transparent 60%);
+                    rgba(255,255,255,0.50) 0%,
+                    rgba(255,255,255,0.12) 45%,
+                    transparent 65%);
   border-radius:  inherit;
   pointer-events: none;
 }
-.chip.sb-launch:active {
-  transform: scale(0.94);
-  box-shadow: var(--g-inset), 0 2px 10px rgba(0,0,0,0.22);
+.chip.sb-launch:hover {
+  background: rgba(255,255,255,0.80);
+  box-shadow: var(--g-inset), var(--g-shadow),
+              0 0 0 2px rgba(255,255,255,0.60);
 }
-/* Active/on state: fills with accent, looks lit */
+body.night .chip.sb-launch:hover {
+  background: rgba(30,42,60,0.80);
+}
+.chip.sb-launch:active {
+  transform: scale(0.93);
+  box-shadow: var(--g-inset), 0 2px 8px rgba(0,0,0,0.20);
+}
+/* Active / panel-open state: filled accent */
 .chip.sb-launch.on {
   background:    var(--g-accent);
   color:         var(--g-accent-label);
-  border:        1px solid rgba(255,255,255,0.35);
-  box-shadow:    var(--g-inset),
-                 0 0 0 2px var(--accent-glow),
-                 0 8px 24px var(--accent-glow);
+  border:        1px solid rgba(255,255,255,0.38);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,0.40),
+    0 0 0 2px var(--accent-glow),
+    0 8px 24px var(--accent-glow);
 }
 .chip.sb-launch.on::before {
   background: linear-gradient(145deg,
-                rgba(255,255,255,0.22) 0%,
+                rgba(255,255,255,0.28) 0%,
                 transparent 55%);
 }
+/* SVG icon sizing (inline SVG inserted via JS or markup) */
 .chip.sb-launch span {
-  font-size: 20px;
+  font-size:   22px;
   line-height: 1;
+  display:     flex;
+  align-items: center;
+  justify-content: center;
 }
 .chip.sb-launch small {
-  font-size:   10px;
-  font-weight: 700;
+  font-size:   10.5px;
+  font-weight: 600;
   letter-spacing: 0.03em;
 }
 
 /* ============================================================
-   7. THEME (moon/sun) + 3D (tilt) BUTTONS
+   6. THEME (☀/🌙) + 3D (tilt) BUTTONS
    ============================================================ */
 #theme, #tilt {
-  background:          var(--g-bg);
+  background:              var(--g-bg);
   -webkit-backdrop-filter: var(--glass-blur);
-  backdrop-filter:     var(--glass-blur);
-  border:              var(--g-border) !important;
-  box-shadow:          var(--g-inset), var(--g-shadow);
-  border-radius:       var(--r-tile);
-  color:               var(--g-accent);
-  font-weight:         700;
-  font-size:           16px;
-  transition:          background 0.25s var(--spring),
-                       transform 0.18s var(--spring),
-                       box-shadow 0.25s;
-  position:            relative;
-  overflow:            hidden;
+  backdrop-filter:         var(--glass-blur);
+  border:                  var(--g-border) !important;
+  box-shadow:              var(--g-inset), var(--g-shadow);
+  border-radius:           var(--r-tile);
+
+  /* Explicit size so they're never invisible */
+  width:  48px !important;
+  height: 48px !important;
+
+  color:       var(--g-accent);
+  font-size:   17px;
+  font-weight: 700;
+  transition:
+    background 0.22s var(--spring),
+    transform  0.16s var(--spring),
+    box-shadow 0.22s;
+  position: relative;
+  overflow: hidden;
 }
 #theme::before, #tilt::before {
   content:        "";
   position:       absolute;
   inset:          0;
   background:     linear-gradient(145deg,
-                    rgba(255,255,255,0.28) 0%,
-                    transparent 60%);
+                    rgba(255,255,255,0.50) 0%,
+                    rgba(255,255,255,0.10) 45%,
+                    transparent 65%);
   border-radius:  inherit;
   pointer-events: none;
 }
-#theme:active, #tilt:active {
-  transform: scale(0.94);
-}
+#theme:active, #tilt:active { transform: scale(0.93); }
 
 /* ============================================================
-   8. MAPLIBRE NAVIGATION CONTROL (zoom +/-, compass)
+   7. MAPLIBRE NAVIGATION CONTROL (zoom +/−, compass)
    ============================================================ */
-/* Wrap the entire nav control in glass */
 .maplibregl-ctrl-group {
-  background:           var(--g-bg) !important;
+  background:              var(--g-bg) !important;
   -webkit-backdrop-filter: var(--glass-blur) !important;
-  backdrop-filter:      var(--glass-blur) !important;
-  border:               var(--g-border) !important;
-  box-shadow:           var(--g-inset), var(--g-shadow) !important;
-  border-radius:        var(--r-pill) !important;
-  overflow:             hidden;
+  backdrop-filter:         var(--glass-blur) !important;
+  border:                  var(--g-border) !important;
+  box-shadow:              var(--g-inset), var(--g-shadow) !important;
+  border-radius:           var(--r-pill) !important;
+  overflow:                hidden;
 }
-/* Individual buttons inside the nav control */
 .maplibregl-ctrl-group button {
   background:  transparent !important;
   border:      none !important;
   box-shadow:  none !important;
   color:       var(--g-accent) !important;
-  transition:  background 0.18s, transform 0.18s var(--spring);
-  width:       36px !important;
-  height:      36px !important;
+  width:       40px !important;
+  height:      40px !important;
+  transition:  background 0.16s, transform 0.16s var(--spring);
+}
+.maplibregl-ctrl-group button:hover {
+  background: rgba(255,255,255,0.20) !important;
 }
 .maplibregl-ctrl-group button:active {
-  transform: scale(0.90);
-  background: rgba(255,255,255,0.12) !important;
+  transform:  scale(0.90);
+  background: rgba(255,255,255,0.25) !important;
 }
-/* Divider between zoom + and − */
 .maplibregl-ctrl-group button + button {
-  border-top: 1px solid rgba(255,255,255,0.18) !important;
+  border-top: 1px solid rgba(255,255,255,0.22) !important;
 }
-/* Compass needle: keep pointer color accent */
-.maplibregl-ctrl-compass .maplibregl-ctrl-icon {
-  filter: none;
-}
-/* Attribution control */
-.maplibregl-ctrl-attrib {
-  background:           var(--g-bg) !important;
-  -webkit-backdrop-filter: var(--glass-blur) !important;
-  backdrop-filter:      var(--glass-blur) !important;
-  border:               var(--g-border) !important;
-  box-shadow:           var(--g-inset), var(--g-shadow) !important;
-  border-radius:        var(--r-pill) !important;
-  font-size:            10px !important;
-  color:                var(--g-text) !important;
-}
-.maplibregl-ctrl-attrib a {
-  color: var(--g-accent) !important;
-}
-/* Night mode SVG icon tint for navigation control */
 body.night .maplibregl-ctrl-group button svg {
-  filter: invert(1) brightness(1.4);
+  filter: brightness(10) saturate(0);
 }
+body.night .maplibregl-ctrl-group button + button {
+  border-top-color: rgba(255,255,255,0.14) !important;
+}
+
+/* Attribution */
+.maplibregl-ctrl-attrib {
+  background:              var(--g-bg) !important;
+  -webkit-backdrop-filter: var(--glass-blur) !important;
+  backdrop-filter:         var(--glass-blur) !important;
+  border:                  var(--g-border) !important;
+  box-shadow:              var(--g-inset), var(--g-shadow) !important;
+  border-radius:           var(--r-pill) !important;
+  font-size:               10px !important;
+  color:                   var(--g-text) !important;
+}
+.maplibregl-ctrl-attrib a { color: var(--g-accent) !important; }
 
 /* ============================================================
-   9. SIDEBAR PANEL
+   8. SIDEBAR PANEL
    ============================================================ */
 .sidebar {
-  background:           var(--g-bg) !important;
+  background:              var(--g-bg) !important;
   -webkit-backdrop-filter: var(--glass-blur) !important;
-  backdrop-filter:      var(--glass-blur) !important;
-  border:               var(--g-border) !important;
-  box-shadow:           var(--g-inset),
-                        12px 0 48px rgba(0, 0, 0, 0.35) !important;
-  border-radius:        0 var(--r-sheet) var(--r-sheet) 0 !important;
-  color:                var(--g-text) !important;
-  /* inset panel a bit from edges */
-  top:                  8px !important;
-  bottom:               8px !important;
-  left:                 0 !important;
-  margin:               0 !important;
-  padding-top:          calc(env(safe-area-inset-top, 0px) + 8px) !important;
+  backdrop-filter:         var(--glass-blur) !important;
+  border:                  var(--g-border) !important;
+  box-shadow:
+    var(--g-inset),
+    8px 0 40px rgba(0, 0, 0, 0.30) !important;
+  border-radius:           0 var(--r-sheet) var(--r-sheet) 0 !important;
+  color:                   var(--g-text) !important;
+
+  /* Safe-area aware top/bottom inset */
+  top:    calc(env(safe-area-inset-top,    0px) + 8px) !important;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 8px) !important;
+  left:   0 !important;
 }
 
-/* Night sidebar override */
-body.night .sidebar {
-  background: var(--g-bg) !important;
-}
-
-/* Sidebar head / tabs bar */
+/* Sidebar head */
 .sb-head {
   border-bottom: 1px solid var(--g-divider) !important;
   background:    transparent !important;
   padding:       14px 12px 0 16px;
-  position:      relative;
 }
-/* Segmented control pill */
+
+/* Segmented-control tab strip */
 .sb-tabs {
   position:      relative;
-  background:    rgba(255,255,255,0.10);
+  display:       flex !important;
+  background:    rgba(0, 0, 0, 0.06);
   border-radius: var(--r-pill);
   padding:       3px;
   gap:           0 !important;
-  border:        1px solid rgba(255,255,255,0.18);
-  display:       flex !important;
+  border:        1px solid rgba(0,0,0,0.07);
 }
+body.night .sb-tabs {
+  background: rgba(255,255,255,0.08);
+  border-color: rgba(255,255,255,0.10);
+}
+
+/* Sliding pill behind active tab */
+.sb-tabs::after {
+  content:       "";
+  position:      absolute;
+  inset:         3px;
+  width:         calc(50% - 3px);
+  background:    var(--g-accent);
+  border-radius: var(--r-pill);
+  box-shadow:    0 1px 4px var(--accent-glow);
+  transition:    left 0.26s var(--spring), background 0.26s;
+  pointer-events: none;
+  /* "left" overridden per active tab below */
+  left: 3px;
+}
+.sb-tabs:has(#tab-quiz[aria-selected="true"])::after {
+  left: calc(50%);
+}
+
 .sb-tab {
   position:      relative;
   z-index:       1;
@@ -353,159 +411,215 @@ body.night .sidebar {
   opacity:       1 !important;
   color:         var(--g-text2) !important;
   border-bottom: none !important;
-  transition:    color 0.22s var(--spring), background 0.22s !important;
-  letter-spacing: -0.01em;
+  margin-bottom: 0 !important;
   background:    transparent !important;
   text-align:    center;
+  transition:    color 0.22s var(--spring) !important;
 }
 .sb-tab[aria-selected="true"] {
-  color:       var(--g-accent-label) !important;
+  color: var(--g-accent-label) !important;
   border-bottom-color: transparent !important;
-  background:  transparent !important;
-}
-/* Sliding pill highlight under active tab */
-.sb-tabs::after {
-  content:       "";
-  position:      absolute;
-  top:           3px;
-  bottom:        3px;
-  left:          3px;
-  width:         50% !important;
-  background:    var(--g-accent);
-  border-radius: var(--r-pill);
-  box-shadow:    0 0 0 1px rgba(255,255,255,0.15),
-                 0 2px 8px var(--accent-glow);
-  transition:    left 0.26s var(--spring), background 0.26s;
-  pointer-events: none;
-}
-/* Move the pill to the right tab when quiz is active */
-.sb-tabs:has(#tab-quiz[aria-selected="true"])::after {
-  left: calc(50%);
 }
 
-/* Close X button */
+/* Close X */
 .sb-x {
-  background:    rgba(255,255,255,0.14) !important;
-  -webkit-backdrop-filter: blur(8px) !important;
-  backdrop-filter:  blur(8px) !important;
-  border:        1px solid rgba(255,255,255,0.22) !important;
+  width:        36px !important;
+  height:       36px !important;
+  background:   rgba(0,0,0,0.07) !important;
+  border:       1px solid rgba(0,0,0,0.09) !important;
   border-radius: var(--r-pill) !important;
-  box-shadow:    inset 0 1px 0 rgba(255,255,255,0.30) !important;
-  color:         var(--g-text) !important;
-  font-size:     20px !important;
-  transition:    background 0.18s, transform 0.18s var(--spring);
+  box-shadow:   none !important;
+  color:        var(--g-text) !important;
+  font-size:    18px !important;
+  transition:   background 0.16s, transform 0.16s var(--spring);
 }
-.sb-x:active {
-  transform: scale(0.90);
+body.night .sb-x {
+  background:  rgba(255,255,255,0.10) !important;
+  border-color: rgba(255,255,255,0.14) !important;
 }
+.sb-x:hover  { background: rgba(0,0,0,0.12) !important; }
+.sb-x:active { transform: scale(0.90); }
+body.night .sb-x:hover { background: rgba(255,255,255,0.18) !important; }
 
-/* Sidebar body */
+/* Body scroll */
 .sb-body {
   background: transparent !important;
-  color: var(--g-text) !important;
+  color:      var(--g-text) !important;
 }
-.sb-body h2 { color: var(--g-accent) !important; font-family: var(--font-system); letter-spacing: -0.02em; }
+.sb-body h2 {
+  color:          var(--g-accent) !important;
+  font-family:    var(--font-system);
+  letter-spacing: -0.02em;
+}
 .sb-body h3 { color: var(--g-text2) !important; }
 
 /* ============================================================
-   10. ABOUT PANEL CONTENT
+   9. ABOUT CONTENT
    ============================================================ */
-/* Hero card — glass gradient */
+/* Hero card */
 .ab-hero {
   border-radius: var(--r-card) !important;
-  border: 1px solid rgba(255,255,255,0.22) !important;
-  box-shadow: inset 0 1px 0 rgba(255,255,255,0.35),
-              0 8px 24px rgba(0,0,0,0.25) !important;
+  border:        1px solid rgba(255,255,255,0.28) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,0.45),
+    0 8px 28px rgba(0,0,0,0.22) !important;
   overflow: hidden;
   position: relative;
 }
 .ab-hero::before {
-  content: "";
+  content:  "";
   position: absolute;
-  inset: 0;
+  inset:    0;
   background: linear-gradient(135deg,
-                rgba(255,255,255,0.18) 0%,
-                rgba(255,255,255,0.04) 50%,
+                rgba(255,255,255,0.22) 0%,
+                rgba(255,255,255,0.05) 50%,
                 transparent 100%);
   pointer-events: none;
 }
 body.night .ab-hero {
-  background: linear-gradient(135deg, #14503a 0%, #1f7a55 60%, #8a6a00 135%) !important;
+  background: linear-gradient(135deg,
+                #14503a 0%, #1f7a55 60%, #8a6a00 135%) !important;
 }
 
-/* Section badges (01, 02, 03…) — glass pill */
+/* Section badges */
 .ab-sec i {
-  background:    var(--g-accent) !important;
-  border-radius: var(--r-pill) !important;
-  font-size:     11px !important;
-  padding:       3px 10px !important;
-  box-shadow:    0 0 10px var(--accent-glow);
+  background:     var(--g-accent) !important;
+  border-radius:  var(--r-pill) !important;
+  font-size:      11px !important;
+  padding:        3px 10px !important;
+  box-shadow:     0 0 10px var(--accent-glow);
   letter-spacing: 0.04em;
 }
 .ab-sec.ab-fun i {
   background: #f2b705 !important;
-  color: #3a2c00 !important;
-  box-shadow: 0 0 10px rgba(242, 183, 5, 0.40);
+  color:      #3a2c00 !important;
+  box-shadow: 0 0 10px rgba(242,183,5,0.40);
 }
 
 /* Stat tiles */
 .sb-stat {
-  background:    rgba(255,255,255,0.14) !important;
+  background:              rgba(255,255,255,0.55) !important;
   -webkit-backdrop-filter: blur(12px) saturate(160%) !important;
-  backdrop-filter: blur(12px) saturate(160%) !important;
-  border:        1px solid rgba(255,255,255,0.22) !important;
-  box-shadow:    inset 0 1px 0 rgba(255,255,255,0.35),
-                 0 4px 14px rgba(0,0,0,0.12) !important;
+  backdrop-filter:         blur(12px) saturate(160%) !important;
+  border:                  1px solid rgba(255,255,255,0.70) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,0.80),
+    0 4px 14px rgba(20,40,30,0.12) !important;
   border-radius: var(--r-tile) !important;
   padding:       12px 6px !important;
 }
 .sb-stat b {
-  font-size: 24px !important;
-  font-weight: 800 !important;
-  color: var(--g-accent) !important;
+  font-size:      24px !important;
+  font-weight:    800 !important;
+  color:          var(--g-accent) !important;
   letter-spacing: -0.03em;
 }
 body.night .sb-stat {
-  background: rgba(95,210,154,0.10) !important;
+  background:   rgba(95,210,154,0.10) !important;
+  border-color: rgba(95,210,154,0.20) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,0.14),
+    0 4px 14px rgba(0,0,0,0.20) !important;
 }
 
 /* Fact cards */
 .ff-card {
-  background:    rgba(255,255,255,0.14) !important;
+  background:              rgba(255,255,255,0.60) !important;
   -webkit-backdrop-filter: blur(14px) saturate(160%) !important;
-  backdrop-filter: blur(14px) saturate(160%) !important;
-  border:        1px solid rgba(255,255,255,0.22) !important;
-  box-shadow:    inset 0 1px 0 rgba(255,255,255,0.28),
-                 0 6px 20px rgba(0,0,0,0.14) !important;
+  backdrop-filter:         blur(14px) saturate(160%) !important;
+  border:                  1px solid rgba(255,255,255,0.70) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,0.80),
+    0 6px 20px rgba(20,40,30,0.12) !important;
   border-radius: var(--r-card) !important;
 }
 .ff-gold {
-  background:    linear-gradient(135deg,
-                   rgba(255, 244, 201, 0.70) 0%,
-                   rgba(255, 220, 115, 0.65) 100%) !important;
-  border-color:  rgba(224, 178, 60, 0.70) !important;
+  background:  linear-gradient(135deg,
+                 rgba(255,244,201,0.82) 0%,
+                 rgba(255,220,115,0.78) 100%) !important;
+  border-color: rgba(224,178,60,0.75) !important;
 }
 body.night .ff-card {
-  background: rgba(95,210,154,0.08) !important;
-  border-color: rgba(95,210,154,0.20) !important;
+  background:   rgba(95,210,154,0.08) !important;
+  border-color: rgba(95,210,154,0.18) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,0.12),
+    0 6px 20px rgba(0,0,0,0.25) !important;
 }
 body.night .ff-gold {
-  background: linear-gradient(135deg,
-                rgba(74,58,16,0.75) 0%,
-                rgba(122,95,18,0.70) 100%) !important;
+  background:  linear-gradient(135deg,
+                 rgba(74,58,16,0.78) 0%,
+                 rgba(122,95,18,0.72) 100%) !important;
   border-color: rgba(184,134,11,0.60) !important;
 }
 
+/* Icon badges */
+.ab-ic {
+  background:    rgba(255,255,255,0.65) !important;
+  border:        1px solid rgba(255,255,255,0.80) !important;
+  border-radius: var(--r-btn) !important;
+  box-shadow:    inset 0 1px 0 rgba(255,255,255,0.90) !important;
+}
+body.night .ab-ic {
+  background:   rgba(95,210,154,0.14) !important;
+  border-color: rgba(95,210,154,0.22) !important;
+}
+
+/* Faculty chips */
+.ab-chip {
+  background:    rgba(255,255,255,0.55) !important;
+  border:        1px solid rgba(255,255,255,0.72) !important;
+  border-radius: var(--r-pill) !important;
+  box-shadow:    inset 0 1px 0 rgba(255,255,255,0.80) !important;
+  font-weight:   600;
+  font-size:     13px;
+  padding:       6px 13px !important;
+}
+.ab-chip.pic {
+  background:    var(--g-accent) !important;
+  border-color:  rgba(255,255,255,0.35) !important;
+  color:         #fff !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,0.28),
+    0 2px 8px var(--accent-glow) !important;
+}
+body.night .ab-chip {
+  background:   rgba(255,255,255,0.09) !important;
+  border-color: rgba(255,255,255,0.14) !important;
+}
+body.night .ab-chip.pic {
+  background:  #5fd29a !important;
+  color:       #0a1a10 !important;
+}
+
+/* Progress bars in Fact cards */
+.ab-bar > div {
+  border-radius: var(--r-pill) !important;
+  background:    rgba(0,0,0,0.08) !important;
+  overflow:      hidden;
+}
+.ab-bar i {
+  border-radius: var(--r-pill) !important;
+  background:    linear-gradient(90deg, #2e9d6b, var(--g-accent)) !important;
+  box-shadow:    0 0 8px var(--accent-glow) !important;
+}
+body.night .ab-bar > div { background: rgba(255,255,255,0.10) !important; }
+body.night .ab-bar i {
+  background: linear-gradient(90deg, #3fbf87, #5fd29a) !important;
+  box-shadow: 0 0 8px rgba(95,210,154,0.35) !important;
+  color:      #0a1a10 !important;
+}
+
 /* ============================================================
-   11. QUIZ PANEL CONTENT
+   10. QUIZ CONTENT
    ============================================================ */
-/* Progress bar track */
+/* Progress track */
 .qz-bar {
   height:        8px !important;
   border-radius: var(--r-pill) !important;
-  background:    rgba(255,255,255,0.15) !important;
-  border:        1px solid rgba(255,255,255,0.14) !important;
-  box-shadow:    inset 0 1px 3px rgba(0,0,0,0.18) !important;
+  background:    rgba(0,0,0,0.09) !important;
+  border:        none !important;
+  box-shadow:    inset 0 1px 3px rgba(0,0,0,0.12) !important;
   overflow:      hidden;
 }
 .qz-bar i {
@@ -516,272 +630,351 @@ body.night .ff-gold {
   transition:    width 0.4s var(--spring) !important;
 }
 body.night .qz-bar { background: rgba(255,255,255,0.12) !important; }
-body.night .qz-bar i { background: linear-gradient(90deg, #3fbf87, #5fd29a) !important; }
+body.night .qz-bar i { background: linear-gradient(90deg,#3fbf87,#5fd29a) !important; }
 
-/* Answer option buttons */
+/* Answer buttons */
 .qz-opt {
-  background:    rgba(255,255,255,0.14) !important;
+  background:              rgba(255,255,255,0.60) !important;
   -webkit-backdrop-filter: blur(10px) !important;
-  backdrop-filter: blur(10px) !important;
-  border:        1px solid rgba(255,255,255,0.22) !important;
-  border-radius: var(--r-pill) !important;
-  box-shadow:    inset 0 1px 0 rgba(255,255,255,0.30),
-                 0 2px 8px rgba(0,0,0,0.10) !important;
-  color:         var(--g-text) !important;
-  font-weight:   500 !important;
-  transition:    background 0.18s var(--spring),
-                 border-color 0.18s,
-                 transform 0.14s var(--spring),
-                 box-shadow 0.18s !important;
+  backdrop-filter:         blur(10px) !important;
+  border:                  1px solid rgba(255,255,255,0.72) !important;
+  border-radius:           var(--r-pill) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,0.80),
+    0 2px 8px rgba(20,40,30,0.08) !important;
+  color:       var(--g-text) !important;
+  font-weight: 500 !important;
+  transition:
+    background   0.16s var(--spring),
+    border-color 0.16s,
+    transform    0.14s var(--spring),
+    box-shadow   0.16s !important;
 }
 .qz-opt:hover:not(:disabled) {
-  background:    rgba(255,255,255,0.26) !important;
-  border-color:  rgba(255,255,255,0.45) !important;
-  transform:     translateY(-1px);
-  box-shadow:    inset 0 1px 0 rgba(255,255,255,0.40),
-                 0 4px 14px rgba(0,0,0,0.14) !important;
+  background:   rgba(255,255,255,0.82) !important;
+  border-color: rgba(255,255,255,0.90) !important;
+  transform:    translateY(-1px);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,0.90),
+    0 4px 14px rgba(20,40,30,0.12) !important;
 }
-.qz-opt:active:not(:disabled) {
-  transform: scale(0.97) !important;
-}
-/* Correct answer */
+.qz-opt:active:not(:disabled) { transform: scale(0.97) !important; }
+
 .qz-opt.ok {
-  background:    rgba(31,111,74,0.22) !important;
-  border-color:  rgba(31,111,74,0.65) !important;
-  box-shadow:    inset 0 1px 0 rgba(255,255,255,0.28),
-                 0 0 0 2px rgba(31,111,74,0.30),
-                 0 4px 14px rgba(31,111,74,0.22) !important;
-  color:         var(--g-accent) !important;
+  background:   rgba(15,122,71,0.14) !important;
+  border-color: rgba(15,122,71,0.60) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,0.40),
+    0 0 0 2px rgba(15,122,71,0.22),
+    0 4px 14px rgba(15,122,71,0.14) !important;
+  color: var(--g-accent) !important;
 }
-/* Wrong answer */
 .qz-opt.bad {
-  background:    rgba(200,50,50,0.18) !important;
-  border-color:  rgba(200,50,50,0.60) !important;
-  box-shadow:    inset 0 1px 0 rgba(255,255,255,0.18),
-                 0 0 0 2px rgba(200,50,50,0.28),
-                 0 4px 14px rgba(200,50,50,0.18) !important;
-  color:         #e05050 !important;
+  background:   rgba(200,50,50,0.12) !important;
+  border-color: rgba(200,50,50,0.55) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,0.28),
+    0 0 0 2px rgba(200,50,50,0.20),
+    0 4px 14px rgba(200,50,50,0.12) !important;
+  color: #c82828 !important;
 }
-/* Night mode answers */
+
 body.night .qz-opt {
-  background: rgba(255,255,255,0.08) !important;
-  border-color: rgba(255,255,255,0.14) !important;
+  background:   rgba(255,255,255,0.07) !important;
+  border-color: rgba(255,255,255,0.13) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,0.14),
+    0 2px 8px rgba(0,0,0,0.20) !important;
 }
 body.night .qz-opt:hover:not(:disabled) {
-  background: rgba(255,255,255,0.14) !important;
-  border-color: rgba(95,210,154,0.50) !important;
+  background:   rgba(255,255,255,0.13) !important;
+  border-color: rgba(95,210,154,0.45) !important;
 }
 body.night .qz-opt.ok {
-  background:   rgba(95,210,154,0.20) !important;
-  border-color: rgba(95,210,154,0.60) !important;
+  background:   rgba(95,210,154,0.18) !important;
+  border-color: rgba(95,210,154,0.55) !important;
   color:        #5fd29a !important;
 }
 body.night .qz-opt.bad {
-  background:   rgba(255,100,100,0.18) !important;
-  border-color: rgba(255,100,100,0.55) !important;
+  background:   rgba(255,100,100,0.16) !important;
+  border-color: rgba(255,100,100,0.50) !important;
   color:        #ff7070 !important;
 }
 
-/* Explanation box */
+/* Explanation */
 .qz-exp {
-  background:    rgba(255,255,255,0.14) !important;
+  background:              rgba(255,255,255,0.55) !important;
   -webkit-backdrop-filter: blur(10px) !important;
-  backdrop-filter: blur(10px) !important;
-  border:        1px solid rgba(255,255,255,0.22) !important;
-  border-radius: var(--r-tile) !important;
-  box-shadow:    inset 0 1px 0 rgba(255,255,255,0.28) !important;
+  backdrop-filter:         blur(10px) !important;
+  border:                  1px solid rgba(255,255,255,0.68) !important;
+  border-radius:           var(--r-tile) !important;
+  box-shadow:              inset 0 1px 0 rgba(255,255,255,0.80) !important;
 }
 body.night .qz-exp {
-  background: rgba(95,210,154,0.10) !important;
-  border-color: rgba(95,210,154,0.20) !important;
+  background:   rgba(95,210,154,0.09) !important;
+  border-color: rgba(95,210,154,0.18) !important;
+  box-shadow:   none !important;
 }
 
-/* Next / play-again button */
+/* CTA button */
 .qz-btn {
   background:    var(--g-accent) !important;
   border-radius: var(--r-pill) !important;
-  border:        1px solid rgba(255,255,255,0.25) !important;
-  box-shadow:    inset 0 1px 0 rgba(255,255,255,0.28),
-                 0 4px 16px var(--accent-glow) !important;
-  font-family:   var(--font-system);
-  font-weight:   700 !important;
+  border:        1px solid rgba(255,255,255,0.28) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,0.32),
+    0 4px 16px var(--accent-glow) !important;
+  font-family:    var(--font-system);
+  font-weight:    700 !important;
   letter-spacing: -0.01em;
-  transition:    transform 0.15s var(--spring), box-shadow 0.18s !important;
+  color:          #fff !important;
+  transition:     transform 0.14s var(--spring), box-shadow 0.16s !important;
 }
-.qz-btn:active {
-  transform: scale(0.96) !important;
-}
-body.night .qz-btn {
-  background: #5fd29a !important;
-  color: #0f1722 !important;
-}
+.qz-btn:active { transform: scale(0.96) !important; }
+body.night .qz-btn { background: #5fd29a !important; color: #0a1a10 !important; }
 
-/* Score */
 .qz-score {
-  font-family:   var(--font-system);
+  font-family:    var(--font-system);
   letter-spacing: -0.04em;
-  color:         var(--g-accent) !important;
-  text-shadow:   0 0 24px var(--accent-glow);
+  color:          var(--g-accent) !important;
 }
 
 /* ============================================================
-   12. FACULTY DETAIL MODAL (backdrop + card)
+   11. FACULTY MODAL — backdrop + card
+   CRITICAL STACKING NOTE:
+     .backdrop  → plain dark scrim, NO backdrop-filter
+     .bcard     → glass surface, HAS backdrop-filter
+   This lets .bcard blur through to the actual map.
    ============================================================ */
-/* Backdrop dimming */
+
+/* Plain scrim — NO backdrop-filter */
 .backdrop.open {
-  background:              rgba(6, 12, 9, 0.70) !important;
-  backdrop-filter:         blur(6px) saturate(160%) !important;
-  -webkit-backdrop-filter: blur(6px) saturate(160%) !important;
+  background:              rgba(8, 16, 12, 0.18) !important;
+  backdrop-filter:         none !important;
+  -webkit-backdrop-filter: none !important;
+}
+body.night .backdrop.open {
+  background: rgba(4, 8, 6, 0.38) !important;
 }
 
-/* Modal card */
+/* Glass modal card */
 .bcard {
-  background:              var(--g-bg) !important;
-  -webkit-backdrop-filter: var(--glass-blur) !important;
-  backdrop-filter:         var(--glass-blur) !important;
-  border:                  var(--g-border) !important;
-  box-shadow:              var(--g-inset),
-                           0 24px 64px rgba(0, 0, 0, 0.45),
-                           0 4px 16px rgba(0, 0, 0, 0.20) !important;
-  border-radius:           var(--r-sheet) !important;
-  color:                   var(--g-text) !important;
-  position:                relative;
-  overflow:                hidden;
+  background:              rgba(255, 255, 255, 0.62) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(180%) brightness(1.05) !important;
+  backdrop-filter:         blur(28px) saturate(180%) brightness(1.05) !important;
+  border:                  1px solid rgba(255, 255, 255, 0.70) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.90),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.04),
+    0 20px 60px rgba(0, 0, 0, 0.22),
+    0 4px  16px rgba(0, 0, 0, 0.12) !important;
+  border-radius: var(--r-sheet) !important;
+  color:         #0b1b14 !important;
+  position:      relative;
+  /* Must NOT set overflow:hidden — keep overflow:auto for scroll */
 }
+
+/* Specular sheen — covers just the top-left corner */
 .bcard::before {
   content:        "";
   position:       absolute;
   inset:          0;
-  background:     linear-gradient(145deg,
-                    rgba(255,255,255,0.20) 0%,
-                    rgba(255,255,255,0.05) 35%,
-                    transparent 65%);
+  background:     linear-gradient(135deg,
+                    rgba(255,255,255,0.65) 0%,
+                    rgba(255,255,255,0.20) 28%,
+                    transparent 42%);
   border-radius:  inherit;
   pointer-events: none;
   z-index:        0;
 }
-/* make bcard children sit above the sheen */
+/* Ensure children sit above the sheen overlay */
 .bcard > * { position: relative; z-index: 1; }
 
+/* Title */
 .bcard h2 {
-  color:          var(--g-accent) !important;
+  color:          #0f7a47 !important;
   font-family:    var(--font-system);
   letter-spacing: -0.025em;
+  font-weight:    700;
 }
+.bcard .kod { color: rgba(11,27,20,0.55) !important; }
+.bcard h3   { color: rgba(11,27,20,0.60) !important; }
+.bcard p    { color: #0b1b14 !important; }
+
+/* Night modal */
 body.night .bcard {
-  background: var(--g-bg) !important;
+  background:              rgba(16, 22, 36, 0.52) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(180%) brightness(1.00) !important;
+  backdrop-filter:         blur(28px) saturate(180%) brightness(1.00) !important;
+  border:                  1px solid rgba(255,255,255,0.16) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,0.28),
+    inset 0 -1px 0 rgba(0,0,0,0.25),
+    0 20px 60px rgba(0,0,0,0.55),
+    0 4px 16px rgba(0,0,0,0.30) !important;
   color: #e8eef6 !important;
 }
-body.night .bcard h2 { color: #5fd29a !important; }
-
-/* Close X button on modal */
-.bcard-x {
-  background:    rgba(255,255,255,0.14) !important;
-  -webkit-backdrop-filter: blur(8px) !important;
-  backdrop-filter: blur(8px) !important;
-  border:        1px solid rgba(255,255,255,0.28) !important;
-  border-radius: var(--r-pill) !important;
-  box-shadow:    inset 0 1px 0 rgba(255,255,255,0.35),
-                 0 2px 8px rgba(0,0,0,0.14) !important;
-  color:         var(--g-text) !important;
-  font-size:     20px !important;
-  transition:    background 0.18s, transform 0.15s var(--spring);
+body.night .bcard::before {
+  background: linear-gradient(135deg,
+                rgba(255,255,255,0.14) 0%,
+                rgba(255,255,255,0.04) 28%,
+                transparent 42%);
 }
+body.night .bcard h2  { color: #5fd29a !important; }
+body.night .bcard .kod { color: rgba(232,238,246,0.52) !important; }
+body.night .bcard h3   { color: rgba(232,238,246,0.55) !important; }
+body.night .bcard p    { color: #e8eef6 !important; }
+
+/* Close button — 36px glass circle, high z-index to sit above content */
+.bcard-x {
+  width:         36px !important;
+  height:        36px !important;
+  background:    rgba(0,0,0,0.07) !important;
+  border:        1px solid rgba(0,0,0,0.10) !important;
+  border-radius: var(--r-pill) !important;
+  box-shadow:    none !important;
+  color:         rgba(11,27,20,0.70) !important;
+  font-size:     18px !important;
+  line-height:   1 !important;
+  z-index:       10 !important;
+  position:      relative !important;
+  transition:    background 0.16s, transform 0.14s var(--spring);
+}
+.bcard-x:hover  { background: rgba(0,0,0,0.12) !important; }
 .bcard-x:active { transform: scale(0.90); }
 body.night .bcard-x {
-  background: rgba(255,255,255,0.10) !important;
-  color: #e8eef6 !important;
+  background:   rgba(255,255,255,0.10) !important;
+  border-color: rgba(255,255,255,0.16) !important;
+  color:        rgba(232,238,246,0.75) !important;
 }
+body.night .bcard-x:hover { background: rgba(255,255,255,0.18) !important; }
 
 /* ============================================================
-   13. CAROUSEL
+   12. CAROUSEL
    ============================================================ */
 /* Frame */
 .carousel-frame {
   border-radius: var(--r-card) !important;
-  border:        1px solid rgba(255,255,255,0.18) !important;
-  box-shadow:    0 4px 20px rgba(0,0,0,0.20) !important;
+  border:        1px solid rgba(0,0,0,0.08) !important;
   overflow:      hidden;
 }
+body.night .carousel-frame { border-color: rgba(255,255,255,0.12) !important; }
 
-/* Prev / Next navigation arrows */
+/* Nav arrows — 40px glass circles, 44px min hit area */
 .carousel-nav {
-  background:    rgba(255,255,255,0.22) !important;
-  -webkit-backdrop-filter: blur(12px) saturate(180%) !important;
-  backdrop-filter: blur(12px) saturate(180%) !important;
-  border:        1px solid rgba(255,255,255,0.40) !important;
-  box-shadow:    inset 0 1px 0 rgba(255,255,255,0.45),
-                 0 4px 14px rgba(0,0,0,0.20) !important;
+  /* 40px circle, centered visually, 44px hit area */
+  width:         40px !important;
+  height:        40px !important;
+  background:    rgba(255,255,255,0.72) !important;
+  -webkit-backdrop-filter: blur(12px) saturate(160%) !important;
+  backdrop-filter:         blur(12px) saturate(160%) !important;
+  border:        1px solid rgba(255,255,255,0.90) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,0.90),
+    0 4px 12px rgba(0,0,0,0.18) !important;
   border-radius: var(--r-pill) !important;
-  color:         #fff !important;
-  font-size:     22px !important;
-  transition:    background 0.18s, transform 0.15s var(--spring) !important;
+  color:         rgba(11,27,20,0.80) !important;
+  font-size:     20px !important;
+  /* Keep translateY(-50%) from original — just override scale on :active */
+  transition:    background 0.16s, transform 0.14s var(--spring) !important;
+}
+.carousel-nav:hover {
+  background: rgba(255,255,255,0.90) !important;
 }
 .carousel-nav:active {
-  transform: scale(0.88) translateY(-50%) !important;
+  /* Compose with the existing translateY(-50%) */
+  transform: scale(0.90) translateY(-50%) !important;
 }
 body.night .carousel-nav {
-  background: rgba(15,23,34,0.68) !important;
+  background:   rgba(14,20,32,0.72) !important;
   border-color: rgba(255,255,255,0.22) !important;
-  color: #e8eef6 !important;
+  color:        rgba(232,238,246,0.90) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,0.20),
+    0 4px 12px rgba(0,0,0,0.40) !important;
 }
 
-/* Dot indicators */
+/* ---- Dot indicators ----
+   TECHNIQUE: button is 44x44 (touch target), padding=18px.
+   background-clip:content-box means only the 8x8 content area
+   gets the colour. We MUST keep background-clip AFTER the
+   background shorthand (or use longhand background-color).
+   The active pill widens via width on the button — but min-width:44px
+   means width:26px has no visual effect. Solution: forget expanding
+   the button; instead use an ::after pseudo that is the actual visible
+   dot pill inside the transparent button.
+   ---------------------------------------------------------------- */
 .carousel-dots {
-  gap: 5px !important;
+  display:    flex !important;
+  gap:        4px !important;
+  flex-wrap:  wrap !important;
+  align-items: center !important;
 }
+/* Reset original dot styles */
 .carousel-dot {
-  width:        8px !important;
-  height:       8px !important;
+  /* 44px transparent touch target */
+  width:        44px !important;
+  height:       44px !important;
   min-width:    44px !important;
   min-height:   44px !important;
-  padding:      18px !important;
-  background-clip: content-box !important;
-  border-radius: var(--r-pill) !important;
-  background:   rgba(200,210,220,0.60) !important;
+  padding:      0 !important;
+  background:   transparent !important;
   border:       none !important;
   box-shadow:   none !important;
-  transition:   background 0.22s var(--spring),
-                width 0.26s var(--spring) !important;
+  border-radius: var(--r-pill) !important;
+  /* Layout the visible dot via flex */
+  display:      flex !important;
+  align-items:  center !important;
+  justify-content: center !important;
+  transition:   none !important;
+}
+/* Visible dot: 8px circle via ::after */
+.carousel-dot::after {
+  content:       "";
+  display:       block;
+  height:        8px;
+  width:         8px;
+  border-radius: var(--r-pill);
+  background:    rgba(0, 0, 0, 0.25);
+  transition:    width 0.26s var(--spring),
+                 background 0.22s var(--spring);
+  flex-shrink: 0;
+}
+body.night .carousel-dot::after {
+  background: rgba(255,255,255,0.35);
 }
 /* Active dot: elongated bright pill */
-.carousel-dot.on {
-  width:        26px !important;
-  background:   var(--g-accent) content-box !important;
-  background-clip: content-box !important;
-  box-shadow:   0 0 10px var(--accent-glow) !important;
+.carousel-dot.on::after {
+  width:      22px;
+  background: var(--g-accent);
+  box-shadow: 0 0 8px var(--accent-glow);
 }
-body.night .carousel-dot {
-  background: rgba(60,75,100,0.70) content-box !important;
-  background-clip: content-box !important;
-}
-body.night .carousel-dot.on {
-  background: #5fd29a content-box !important;
-  background-clip: content-box !important;
-  box-shadow: 0 0 10px rgba(95,210,154,0.45) !important;
+body.night .carousel-dot.on::after {
+  background: #5fd29a;
+  box-shadow: 0 0 8px rgba(95,210,154,0.40);
 }
 
 /* Reference badge */
 .carousel-badge {
-  background:    var(--g-accent) !important;
-  border-radius: var(--r-pill) !important;
-  font-size:     10px !important;
-  padding:       4px 10px !important;
+  background:     var(--g-accent) !important;
+  border-radius:  var(--r-pill) !important;
+  font-size:      10px !important;
+  padding:        4px 10px !important;
   letter-spacing: 0.06em;
-  box-shadow:    0 2px 8px var(--accent-glow);
+  box-shadow:     0 2px 8px var(--accent-glow);
 }
 body.night .carousel-badge {
   background: #5fd29a !important;
-  color: #0f1722 !important;
+  color:      #0a1a10 !important;
 }
 
 /* ============================================================
-   14. LIGHTBOX
+   13. LIGHTBOX
    ============================================================ */
 .lightbox {
-  background: rgba(6, 12, 9, 0.88) !important;
+  background:              rgba(6, 12, 9, 0.88) !important;
   -webkit-backdrop-filter: blur(8px) saturate(140%) !important;
-  backdrop-filter: blur(8px) saturate(140%) !important;
+  backdrop-filter:         blur(8px) saturate(140%) !important;
 }
 .lightbox img {
   border-radius: var(--r-card) !important;
@@ -789,59 +982,49 @@ body.night .carousel-badge {
   box-shadow:    0 16px 48px rgba(0,0,0,0.60) !important;
 }
 .lightbox button {
-  background:    rgba(255,255,255,0.18) !important;
+  background:    rgba(255,255,255,0.22) !important;
   -webkit-backdrop-filter: blur(12px) !important;
-  backdrop-filter: blur(12px) !important;
-  border:        1px solid rgba(255,255,255,0.32) !important;
-  box-shadow:    inset 0 1px 0 rgba(255,255,255,0.35),
-                 0 4px 14px rgba(0,0,0,0.25) !important;
+  backdrop-filter:         blur(12px) !important;
+  border:        1px solid rgba(255,255,255,0.40) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,0.45),
+    0 4px 14px rgba(0,0,0,0.28) !important;
   border-radius: var(--r-pill) !important;
   color:         #fff !important;
   font-size:     22px !important;
-  transition:    background 0.18s, transform 0.15s var(--spring);
+  transition:    background 0.16s, transform 0.14s var(--spring);
 }
+.lightbox button:hover  { background: rgba(255,255,255,0.35) !important; }
 .lightbox button:active { transform: scale(0.90); }
 
 /* ============================================================
-   15. OPEN/CLOSE ANIMATIONS — spring motion
+   14. OPEN / CLOSE ANIMATIONS
    ============================================================ */
-/* Sidebar slide-in with spring */
 .sidebar {
-  transition: transform 0.36s var(--spring),
-              visibility 0s 0.36s !important;
+  transition:
+    transform   0.36s var(--spring),
+    visibility  0s    0.36s !important;
 }
 .sidebar.open {
-  transition: transform 0.36s var(--spring),
-              visibility 0s !important;
+  transition:
+    transform   0.36s var(--spring),
+    visibility  0s !important;
 }
 
-/* Modal card spring scale + fade */
 .bcard {
-  transition: opacity 0.36s var(--spring),
-              transform 0.36s var(--spring) !important;
+  transition:
+    opacity   0.34s var(--spring),
+    transform 0.34s var(--spring) !important;
 }
-.backdrop.open .bcard {
-  opacity:   1 !important;
-  transform: none !important;
-}
+.backdrop.open    .bcard { opacity: 1 !important; transform: none !important; }
 .backdrop.closing .bcard {
-  transition-duration: 0.22s !important;
+  transition-duration:        0.20s !important;
   transition-timing-function: var(--spring-out) !important;
 }
-.backdrop {
-  transition: background 0.26s linear !important;
-}
-
-/* Button press feedback for all glass buttons */
-#theme:active, #tilt:active,
-.chip.sb-launch:active,
-.bcard-x:active,
-.sb-x:active {
-  transform: scale(0.94);
-}
+.backdrop { transition: background 0.24s linear !important; }
 
 /* ============================================================
-   16. PREFERS-REDUCED-MOTION OVERRIDES
+   15. PREFERS-REDUCED-MOTION
    ============================================================ */
 @media (prefers-reduced-motion: reduce) {
   .sidebar,
@@ -853,23 +1036,21 @@ body.night .carousel-badge {
     transform:  none !important;
   }
   .backdrop { transition: background 0.2s linear !important; }
-  .qz-opt,
-  .qz-btn,
+  .qz-opt, .qz-btn,
   #theme, #tilt,
   .chip.sb-launch,
   .carousel-nav,
-  .bcard-x,
-  .sb-x,
+  .bcard-x, .sb-x,
   .lightbox button {
     transition: none !important;
   }
-  .carousel-dot {
-    transition: background 0.1s, width 0s !important;
+  .carousel-dot::after {
+    transition: width 0s, background 0.1s !important;
   }
 }
 
 /* ============================================================
-   17. RESPONSIVE — mobile / small screens
+   16. RESPONSIVE
    ============================================================ */
 @media (max-width: 799px) {
   .sidebar {
@@ -881,71 +1062,6 @@ body.night .carousel-badge {
   }
   .bcard {
     border-radius: var(--r-card) !important;
-    padding: 22px 16px 18px !important;
+    padding:       22px 16px 18px !important;
   }
-}
-
-/* Safe-area insets preserved from original styles — no overrides needed. */
-
-/* ============================================================
-   18. ABOUT SECTION LIST + CHIPS
-   ============================================================ */
-/* Icon badge in objective list */
-.ab-ic {
-  background:    rgba(255,255,255,0.18) !important;
-  -webkit-backdrop-filter: blur(8px) !important;
-  backdrop-filter: blur(8px) !important;
-  border:        1px solid rgba(255,255,255,0.28) !important;
-  border-radius: var(--r-btn) !important;
-  box-shadow:    inset 0 1px 0 rgba(255,255,255,0.35) !important;
-}
-body.night .ab-ic {
-  background: rgba(95,210,154,0.14) !important;
-}
-
-/* Chips (faculty names) */
-.ab-chip {
-  background:    rgba(255,255,255,0.18) !important;
-  border:        1px solid rgba(255,255,255,0.28) !important;
-  border-radius: var(--r-pill) !important;
-  box-shadow:    inset 0 1px 0 rgba(255,255,255,0.28) !important;
-  font-weight:   600;
-  font-size:     13px;
-  padding:       6px 13px !important;
-}
-.ab-chip.pic {
-  background:    var(--g-accent) !important;
-  border-color:  rgba(255,255,255,0.28) !important;
-  color:         #fff !important;
-  box-shadow:    inset 0 1px 0 rgba(255,255,255,0.25),
-                 0 2px 8px var(--accent-glow) !important;
-}
-body.night .ab-chip {
-  background: rgba(255,255,255,0.10) !important;
-  border-color: rgba(255,255,255,0.14) !important;
-}
-body.night .ab-chip.pic {
-  background: #5fd29a !important;
-  color: #0f1722 !important;
-}
-
-/* Progress bars in Fact cards */
-.ab-bar > div {
-  border-radius: var(--r-pill) !important;
-  background:    rgba(255,255,255,0.14) !important;
-  border:        1px solid rgba(255,255,255,0.14) !important;
-  overflow:      hidden;
-}
-.ab-bar i {
-  border-radius: var(--r-pill) !important;
-  background:    linear-gradient(90deg, #2e9d6b, var(--g-accent)) !important;
-  box-shadow:    0 0 8px var(--accent-glow) !important;
-}
-body.night .ab-bar > div {
-  background: rgba(255,255,255,0.10) !important;
-}
-body.night .ab-bar i {
-  background: linear-gradient(90deg, #3fbf87, #5fd29a) !important;
-  box-shadow: 0 0 8px rgba(95,210,154,0.35) !important;
-  color: #0f1722 !important;
 }
