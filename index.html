@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>UTeM SunGrid – Peta Kampus</title>
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<link rel="stylesheet" href="liquid-glass.css">
 <style>
 html,body{height:100%;margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;background:#e9edf3}
 #map{position:fixed;inset:0}
@@ -189,8 +190,8 @@ body.night .ff-years span{background:rgba(0,0,0,.25);border-color:#e0b23c}
 <div class="chip" id="title"><b>UTeM SunGrid</b><span>Peta Kampus UTeM</span></div>
 <button class="chip" id="tilt">2D</button>
 <button class="chip" id="theme" aria-label="Siang atau malam">☀</button>
-<button class="chip sb-launch" id="sb-about-btn" type="button" aria-label="Buka Tentang"><span>ℹ️</span><small>Tentang</small></button>
-<button class="chip sb-launch" id="sb-quiz-btn" type="button" aria-label="Buka Kuiz"><span>❓</span><small>Kuiz</small></button>
+<button class="chip sb-launch" id="sb-about-btn" type="button" aria-label="Buka Tentang"><span><svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9.2" stroke="currentColor" stroke-width="2"/><rect x="10.9" y="10.2" width="2.2" height="6.6" rx="1.1" fill="currentColor"/><circle cx="12" cy="7.1" r="1.45" fill="currentColor"/></svg></span><small>Tentang</small></button>
+<button class="chip sb-launch" id="sb-quiz-btn" type="button" aria-label="Buka Kuiz"><span><svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M8.8 8.8a3.3 3.3 0 1 1 5.1 2.8c-1.1.8-1.9 1.4-1.9 2.9" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/><circle cx="12" cy="17.6" r="1.5" fill="currentColor"/></svg></span><small>Kuiz</small></button>
 <aside id="sidebar" class="sidebar" aria-label="Tentang dan Kuiz" aria-hidden="true">
   <div class="sb-head">
     <div class="sb-tabs" role="tablist">
