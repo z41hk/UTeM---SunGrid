@@ -739,26 +739,26 @@ body.night .carousel-nav {
   background-clip: content-box !important;
   border-radius: var(--r-pill) !important;
   background:   rgba(200,210,220,0.60) !important;
-  -webkit-backdrop-filter: blur(4px) !important;
-  backdrop-filter: blur(4px) !important;
-  border:       1px solid rgba(255,255,255,0.20) !important;
+  border:       none !important;
+  box-shadow:   none !important;
   transition:   background 0.22s var(--spring),
-                width 0.26s var(--spring),
-                transform 0.18s var(--spring) !important;
+                width 0.26s var(--spring) !important;
 }
 /* Active dot: elongated bright pill */
 .carousel-dot.on {
-  width:        22px !important;
-  background:   var(--g-accent) !important;
-  border-color: rgba(255,255,255,0.35) !important;
-  box-shadow:   0 0 8px var(--accent-glow) !important;
+  width:        26px !important;
+  background:   var(--g-accent) content-box !important;
+  background-clip: content-box !important;
+  box-shadow:   0 0 10px var(--accent-glow) !important;
 }
 body.night .carousel-dot {
-  background: rgba(60,75,100,0.70) !important;
+  background: rgba(60,75,100,0.70) content-box !important;
+  background-clip: content-box !important;
 }
 body.night .carousel-dot.on {
-  background: #5fd29a !important;
-  box-shadow: 0 0 8px rgba(95,210,154,0.45) !important;
+  background: #5fd29a content-box !important;
+  background-clip: content-box !important;
+  box-shadow: 0 0 10px rgba(95,210,154,0.45) !important;
 }
 
 /* Reference badge */
